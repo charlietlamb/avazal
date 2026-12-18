@@ -20,14 +20,14 @@ const decoded = () => {
 };
 
 describe("hoplite events", () => {
-  test("turns the recorded key run into state, text and an end", async () => {
+  test("emits state and text for the current run and filters unrelated messages", async () => {
     const frames = await decoded();
     expect(frames.map(({ event }) => event)).toEqual([
       { _tag: "StateChanged", state: "working" },
       {
         _tag: "TextDone",
-        partId: "msg_run_ab5dd0bc0d35400fad521ef55736485f_final_s0",
-        text: "ok",
+        partId: "message_fixture_reply",
+        text: "Hello from the fixture.",
       },
       { _tag: "StateChanged", state: "review" },
       null,
@@ -37,10 +37,16 @@ describe("hoplite events", () => {
 
   test("resumes from the cursor of the last frame each event produced", async () => {
     const frames = await decoded();
-    const done = fixture.events.find(({ event }) => event === "run.completed");
-    expect(frames.at(-2)?.cursor).toEqual(
-      Option.fromNullable(done?.data.cursor)
-    );
+    const cursorOf = (type: string) =>
+      Option.fromNullable(
+        fixture.events.find(({ event }) => event === type)?.data.cursor
+      );
+    expect(frames.map(({ cursor }) => cursor)).toEqual([
+      cursorOf("run.running"),
+      Option.none(),
+      cursorOf("run.completed"),
+      Option.none(),
+    ]);
     expect(new Set(frames.map(({ key }) => key)).size).toBe(frames.length);
   });
 });

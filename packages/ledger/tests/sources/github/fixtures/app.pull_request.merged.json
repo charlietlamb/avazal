@@ -1,54 +1,51 @@
 {
   "action": "closed",
-  "number": 1371,
+  "number": 42,
   "pull_request": {
-    "id": 5666818422,
-    "number": 1371,
-    "title": "Drop sources.retired_at (contract step after Remove source)",
-    "html_url": "https://github.com/charlietlamb/avazal/pull/1371",
+    "id": 1004,
+    "number": 42,
     "state": "closed",
-    "body": "Contract step of the expand/contract pair started in #1366.\n\n- Migration `0015_drop_retired_at` drops the `sources_manual_github_retirement` check and the `sources.retired_at` column; listed in `breaking.json` because the Ledger migrator rejects non-additive migrations otherwise.",
-    "draft": false,
-    "merged": true,
-    "created_at": "2026-12-05T19:20:46Z",
-    "updated_at": "2026-12-05T19:22:55Z",
-    "closed_at": "2026-12-05T19:22:55Z",
-    "merged_at": "2026-12-05T19:22:55Z",
-    "merge_commit_sha": "1480b5a32b7b637ca1687ba45778c4f76ab9717e",
+    "title": "Add settings validation",
+    "body": "Validate empty settings before saving.",
+    "html_url": "https://github.com/example-org/sample/pull/42",
     "user": {
-      "login": "usehoplite[bot]",
-      "id": 288093033,
+      "id": 1002,
+      "login": "example-ci[bot]",
       "type": "Bot",
-      "avatar_url": "https://avatars.githubusercontent.com/in/3873669?v=4"
+      "avatar_url": "https://avatars.example.com/example-ci.png"
     },
-    "labels": [],
-    "requested_reviewers": [],
-    "head": {
-      "ref": "hoplite/lampsakos-82ec737c--drop-retired-at",
-      "sha": "1ff9843d476422a7739a93ddf17d0bcf8fe5b609"
-    },
+    "created_at": "2024-01-02T12:00:00Z",
+    "updated_at": "2024-01-03T12:00:00Z",
+    "closed_at": "2024-01-03T12:00:00Z",
+    "merged_at": "2024-01-03T12:00:00Z",
+    "merge_commit_sha": "3333333333333333333333333333333333333333",
+    "merged": true,
     "base": {
       "ref": "main",
-      "sha": "67b25090da17494f192543c8dd41862cd84a8cb1"
+      "sha": "1111111111111111111111111111111111111111"
+    },
+    "head": {
+      "ref": "fix/settings-validation",
+      "sha": "2222222222222222222222222222222222222222"
     },
     "commits": 1,
-    "changed_files": 6,
-    "additions": 4509,
-    "deletions": 9
+    "additions": 20,
+    "deletions": 3,
+    "changed_files": 2
   },
   "repository": {
-    "id": 1073741825,
-    "name": "avazal",
-    "full_name": "charlietlamb/avazal",
+    "id": 1001,
+    "name": "sample",
+    "full_name": "example-org/sample",
     "private": true
   },
   "sender": {
-    "login": "usehoplite[bot]",
-    "id": 288093033,
+    "id": 1002,
+    "login": "example-ci[bot]",
     "type": "Bot",
-    "avatar_url": "https://avatars.githubusercontent.com/in/3873669?v=4"
+    "avatar_url": "https://avatars.example.com/example-ci.png"
   },
   "installation": {
-    "id": 98765432
+    "id": 1003
   }
 }

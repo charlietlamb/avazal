@@ -1,55 +1,55 @@
 : connected
 
 event: message
-data: {"id":"sevt_01EcGScJbCCf1fFgY2nJJ3Fs","processed_at":"2026-11-12T22:59:54.310205Z","type":"session.status_running"}
+data: {"id":"evt_fixture_01","processed_at":"2000-01-01T00:00:01.000Z","type":"session.status_running"}
 
 event: message
-data: {"agent_name":"Avazal","id":"sevt_01EKz5nzNnZ8DsLmAaQQ8duC","processed_at":"2026-11-12T22:59:54.310206Z","session_thread_id":"sthr_01FxLuL4MUFsV2rKrK5hS61A","type":"session.thread_status_running"}
+data: {"agent_name":"Fixture Agent","id":"evt_fixture_02","processed_at":"2000-01-01T00:00:02.000Z","session_thread_id":"thread_fixture_03","type":"session.thread_status_running"}
 
 event: message
-data: {"content":[{"text":"Run `echo hello from avazal` in bash, then reply in one short sentence with the output.","type":"text"}],"id":"sevt_01AGtTJCRZujYXnbFRCdesa1","processed_at":"2026-11-12T22:59:54.357172Z","type":"user.message"}
+data: {"content":[{"text":"Run echo hello from the fixture.","type":"text"}],"id":"evt_fixture_04","processed_at":"2000-01-01T00:00:03.000Z","type":"user.message"}
 
 event: message
-data: {"id":"sevt_01TnsGQhdmgoy2dQGhYvFcjv","processed_at":"2026-11-12T22:59:54.357173Z","type":"span.model_request_start"}
+data: {"id":"evt_fixture_05","processed_at":"2000-01-01T00:00:04.000Z","type":"span.model_request_start"}
 
 event: message
-data: {"evaluated_permission":"allow","evaluation":{"type":"always_allow"},"id":"sevt_01CwdHrzm6ayZ11bPr5DgHhy","input":{"command":"echo hello from avazal"},"name":"bash","processed_at":"2026-11-12T22:59:55.154588Z","type":"agent.tool_use"}
+data: {"evaluated_permission":"allow","evaluation":{"type":"always_allow"},"id":"evt_fixture_06","input":{"command":"echo hello from the fixture"},"name":"bash","processed_at":"2000-01-01T00:00:05.000Z","type":"agent.tool_use"}
 
 event: message
-data: {"id":"sevt_01HnJMDHQtxbA57vw7VFqjE5","is_error":false,"model_request_start_id":"sevt_01TnsGQhdmgoy2dQGhYvFcjv","model_usage":{"cache_creation_input_tokens":6143,"cache_read_input_tokens":0,"input_tokens":4,"output_tokens":53,"speed":"standard"},"processed_at":"2026-11-12T22:59:55.154589Z","type":"span.model_request_end"}
+data: {"id":"evt_fixture_07","is_error":false,"model_request_start_id":"evt_fixture_05","model_usage":{"cache_creation_input_tokens":100,"cache_read_input_tokens":0,"input_tokens":10,"output_tokens":20,"speed":"standard"},"processed_at":"2000-01-01T00:00:06.000Z","type":"span.model_request_end"}
 
 event: message
-data: {"content":[{"text":"hello from avazal\n","type":"text"}],"id":"sevt_01Y4kEQmMNJC1yEKcV5whexL","is_error":false,"processed_at":"2026-11-12T22:59:55.747395Z","tool_use_id":"sevt_01CwdHrzm6ayZ11bPr5DgHhy","type":"agent.tool_result"}
+data: {"content":[{"text":"hello from the fixture\n","type":"text"}],"id":"evt_fixture_08","is_error":false,"processed_at":"2000-01-01T00:00:07.000Z","tool_use_id":"evt_fixture_06","type":"agent.tool_result"}
 
 event: message
-data: {"id":"sevt_015EuUdjUf6tjDmLdpuQEZ5S","processed_at":"2026-11-12T22:59:55.789752Z","type":"span.model_request_start"}
+data: {"id":"evt_fixture_09","processed_at":"2000-01-01T00:00:08.000Z","type":"span.model_request_start"}
 
 event: message
-data: {"event":{"id":"sevt_01H3VmMyTZYgURhsbYTz6RR7","type":"agent.message"},"type":"event_start"         }
+data: {"event":{"id":"evt_fixture_10","type":"agent.message"},"type":"event_start"}
 
 event: message
-data: {"delta":{"content":{"text":"The command","type":"text"},"index":0,"type":"content_delta"},"event_id":"sevt_01H3VmMyTZYgURhsbYTz6RR7","type":"event_delta"    }
+data: {"delta":{"content":{"text":"The command ","type":"text"},"index":0,"type":"content_delta"},"event_id":"evt_fixture_10","type":"event_delta"}
 
 event: message
-data: {"delta":{"content":{"text":" print","type":"text"},"index":0,"type":"content_delta"},"event_id":"sevt_01H3VmMyTZYgURhsbYTz6RR7","type":"event_delta"     }
+data: {"delta":{"content":{"text":"printed: ","type":"text"},"index":0,"type":"content_delta"},"event_id":"evt_fixture_10","type":"event_delta"}
 
 event: message
-data: {"delta":{"content":{"text":"ed: `hello from avazal`.","type":"text"},"index":0,"type":"content_delta"},"event_id":"sevt_01H3VmMyTZYgURhsbYTz6RR7","type":"event_delta"   }
+data: {"delta":{"content":{"text":"`hello from the fixture`.","type":"text"},"index":0,"type":"content_delta"},"event_id":"evt_fixture_10","type":"event_delta"}
 
 event: message
-data: {"content":[{"text":"The command printed: `hello from avazal`.","type":"text"}],"id":"sevt_01H3VmMyTZYgURhsbYTz6RR7","processed_at":"2026-11-12T22:59:56.318731Z","type":"agent.message"}
+data: {"content":[{"text":"The command printed: `hello from the fixture`.","type":"text"}],"id":"evt_fixture_10","processed_at":"2000-01-01T00:00:13.000Z","type":"agent.message"}
 
 event: message
-data: {"id":"sevt_015rNBXGTp917tcQj131ttB3","is_error":false,"model_request_start_id":"sevt_015EuUdjUf6tjDmLdpuQEZ5S","model_usage":{"cache_creation_input_tokens":67,"cache_read_input_tokens":6143,"input_tokens":2,"output_tokens":16,"speed":"standard"},"processed_at":"2026-11-12T22:59:56.318732Z","type":"span.model_request_end"}
+data: {"id":"evt_fixture_11","is_error":false,"model_request_start_id":"evt_fixture_09","model_usage":{"cache_creation_input_tokens":100,"cache_read_input_tokens":0,"input_tokens":10,"output_tokens":20,"speed":"standard"},"processed_at":"2000-01-01T00:00:14.000Z","type":"span.model_request_end"}
 
 event: message
-data: {"agent_name":"Avazal","id":"sevt_01ArVpFja2bKMVBrZ9FsyErj","processed_at":"2026-11-12T22:59:56.399236Z","session_thread_id":"sthr_01FxLuL4MUFsV2rKrK5hS61A","stop_details":null,"stop_reason":{"type":"end_turn"},"type":"session.thread_status_idle"}
+data: {"agent_name":"Fixture Agent","id":"evt_fixture_12","processed_at":"2000-01-01T00:00:15.000Z","session_thread_id":"thread_fixture_03","stop_details":null,"stop_reason":{"type":"end_turn"},"type":"session.thread_status_idle"}
 
 event: message
-data: {"id":"sevt_01PS1iSKktLTjnLF1vCjTncN","processed_at":"2026-11-12T22:59:56.399237Z","type":"session.usage","usage":{"active_seconds":2.201,"cache_creation":{"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":6210},"cache_read_input_tokens":6143,"input_tokens":6,"list_cost":{"amount":"2","currency":"USD"},"output_tokens":69,"server_tool_use":{"web_fetch_requests":0,"web_search_requests":0}}}
+data: {"id":"evt_fixture_13","processed_at":"2000-01-01T00:00:16.000Z","type":"session.usage","usage":{"active_seconds":2,"cache_creation":{"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":200},"cache_read_input_tokens":0,"input_tokens":20,"list_cost":{"amount":"0.01","currency":"USD"},"output_tokens":40,"server_tool_use":{"web_fetch_requests":0,"web_search_requests":0}}}
 
 event: message
-data: {"id":"sevt_01LM1p7ZjfPRaSRrHdMGrpnG","processed_at":"2026-11-12T22:59:56.399238Z","stop_details":null,"stop_reason":{"type":"end_turn"},"type":"session.status_idle"}
+data: {"id":"evt_fixture_14","processed_at":"2000-01-01T00:00:17.000Z","stop_details":null,"stop_reason":{"type":"end_turn"},"type":"session.status_idle"}
 
 :keepalive
 
