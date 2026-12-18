@@ -43,7 +43,7 @@ export const clickMenuItem = (app: ElectronApplication, id: string) =>
 const packagedExecutable = (bundle: string) =>
   join(bundle, "Contents", "MacOS", basename(bundle, ".app"));
 
-const desktopApiEnv = () => {
+const desktopApiEnv = (): Record<string, string> => {
   const url = process.env.AVAZAL_API_URL ?? process.env.E2E_DESKTOP_API_URL;
   return url === undefined ? {} : { AVAZAL_API_URL: url };
 };

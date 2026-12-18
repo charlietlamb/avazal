@@ -23,8 +23,16 @@ export function useInvitation(invitationId: string) {
   const email = useSessionUser()?.email ?? null;
   const query = useQuery(invitationQuery(invitationId));
   const accept = useMutation({
-    mutationFn: () =>
-      unwrap(authClient.organization.acceptInvitation({ invitationId })),
+    mutationFn: async () => {
+      const { member } = await unwrap(
+        authClient.organization.acceptInvitation({ invitationId })
+      );
+      await unwrap(
+        authClient.organization.setActive({
+          organizationId: member.organizationId,
+        })
+      );
+    },
     meta: INLINE_ERRORS,
     onSuccess: async () => {
       forgetUser();
