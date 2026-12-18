@@ -36,15 +36,22 @@ test.describe("signed out", () => {
       });
       const viewSource = page.getByRole("link", { name: "View source" });
       await expect(download).toHaveCount(2, { timeout: LOADED });
-      await expect(viewSource).toHaveCount(2);
+      await expect(viewSource).toHaveCount(1);
+      await expect(viewSource).toBeVisible();
+      await expect(viewSource).toHaveAttribute(
+        "href",
+        "https://github.com/charlietlamb/avazal"
+      );
+      await expect(viewSource.locator('svg[aria-hidden="true"]')).toBeVisible();
+      await expect(
+        page.locator("header").getByRole("link", { name: "View source" })
+      ).toHaveCount(0);
       for (const index of [0, 1]) {
         await expect(download.nth(index)).toBeVisible();
         await expect(download.nth(index)).toHaveAttribute("href", "/download");
-        await expect(viewSource.nth(index)).toBeVisible();
-        await expect(viewSource.nth(index)).toHaveAttribute(
-          "href",
-          "https://github.com/charlietlamb/avazal"
-        );
+        await expect(
+          download.nth(index).locator('svg[aria-hidden="true"]')
+        ).toBeVisible();
       }
       await expect(nav(page)).toHaveCount(0);
       await download.last().click();

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { LandingActions } from "@/components/landing/landing-actions";
+import { LandingDownload } from "@/components/landing/landing-download";
 import { LandingHero } from "@/components/landing/landing-hero";
 import { LandingShell } from "@/components/landing/landing-shell";
 import { WorkspaceDemo } from "@/components/landing/workspace-demo/workspace-demo";
@@ -15,7 +16,7 @@ export function WorkspaceLanding({
   return (
     <LandingShell
       backdropClassName="h-[max(100svh,64rem)]"
-      headerActions={<LandingActions size="sm" />}
+      headerActions={<LandingDownload />}
     >
       <LandingHero
         className="gap-8 pt-12 sm:pt-16 max-sm:[&_h1]:text-jumbo"
@@ -29,7 +30,7 @@ export function WorkspaceLanding({
         }
       >
         <div className="landing-rise [--landing-rise:6px] [--landing-step:2]">
-          <LandingActions size="xl" />
+          <LandingActions />
         </div>
         {children}
         <WebsiteAnalytics />
