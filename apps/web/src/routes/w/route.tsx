@@ -1,12 +1,21 @@
 import {
+  SIGN_IN_ERROR_PARAM,
+  WORKSPACE_PATHS,
+} from "@avazal/schema/public/workspace-path";
+import {
   PaneScopeContext,
   usePaneScope,
 } from "@avazal/ui/lib/state/pane-scope";
-import { createFileRoute, Outlet, useMatch } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Outlet,
+  useLocation,
+  useMatch,
+} from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
 import { useSlackLinks } from "@/chat/connect/use-slack-links";
 import { DesktopSignIn } from "@/components/auth/desktop-sign-in";
-import { Waitlist } from "@/components/auth/waitlist";
+import { WorkspaceUnavailable } from "@/components/auth/workspace-unavailable";
 import { SlackStep } from "@/components/onboarding/slack-step";
 import { SignInCard } from "@/components/shared/sign-in-card";
 import { AppCommandMenu } from "@/components/shell/command-menu/app-command-menu";
@@ -50,26 +59,38 @@ function AuthedLayout() {
 function WindowLayout() {
   const { session } = Route.useRouteContext();
   const live = authClient.useSession();
+  const invitation = useMatch({
+    from: "/w/accept-invite/$invitationId",
+    shouldThrow: false,
+    select: (match) => match.params.invitationId,
+  });
   const viewableId = useMatch({
     from: "/w/$workspace/v/$id",
     shouldThrow: false,
     select: (match) => match.params.id,
   });
-  useRememberTimeZone(live.data?.user.id);
+  const workspaceReady = session === "signedIn" && Boolean(live.data);
+  const memberUserId = session === "noOrganization" ? null : live.data?.user.id;
+  useRememberTimeZone(memberUserId ?? undefined);
   useSlackLinks();
   useDesktopBadge();
   useDownloadToasts();
-  useNotices(live.data?.user.id ?? null);
-  useTransferNotices(live.data?.user.id ?? null);
+  useNotices(memberUserId ?? null);
+  useTransferNotices(memberUserId ?? null);
   useDesktopTabKeys();
   usePressNavigation();
   useTabNavigation();
   useForgetHiddenAppTabs();
   useRefreshAfterLink();
-  useLaunchNewTab(Boolean(live.data) && session !== "waitlisted");
-  const needsSlack = useNeedsSlack(
-    session === "signedIn" && Boolean(live.data)
-  );
+  useLaunchNewTab(workspaceReady);
+  const isChatEntry = useLocation({
+    select: ({ pathname, search, hash }) =>
+      (pathname === WORKSPACE_PATHS.chat ||
+        pathname === `${WORKSPACE_PATHS.chat}/`) &&
+      hash === "" &&
+      Object.keys(search).every((key) => key === SIGN_IN_ERROR_PARAM),
+  });
+  const needsSlack = useNeedsSlack(workspaceReady && isChatEntry);
   const endedHere = !(live.isPending || live.error || live.data);
   if (session === "signedOut" || endedHere) {
     if (desktop !== null) {
@@ -87,16 +108,19 @@ function WindowLayout() {
       />
     );
   }
-  if (session === "waitlisted") {
-    return viewableId === undefined || desktop !== null ? (
-      <Waitlist />
+  if (session === "noOrganization") {
+    if (invitation !== undefined) {
+      return <Outlet />;
+    }
+    return viewableId === undefined ? (
+      <WorkspaceUnavailable />
     ) : (
       <div className="flex h-dvh flex-col">
         <ViewableNoAccess id={viewableId} />
       </div>
     );
   }
-  if (needsSlack && viewableId === undefined) {
+  if (needsSlack) {
     return <SlackStep />;
   }
   return (

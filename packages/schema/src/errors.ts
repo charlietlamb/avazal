@@ -12,12 +12,6 @@ export class NoOrganization extends Schema.TaggedError<NoOrganization>()(
   HttpApiSchema.annotations({ status: 403 })
 ) {}
 
-export class AccessPending extends Schema.TaggedError<AccessPending>()(
-  "AccessPending",
-  { message: messageOr("This workspace is on the waitlist") },
-  [HttpApiSchema.annotations({ status: 403 }), { identifier: "AccessPending" }]
-) {}
-
 export class ReconnectRequired extends Schema.TaggedError<ReconnectRequired>()(
   "ReconnectRequired",
   { message: messageOr("The connection needs reconnecting") },

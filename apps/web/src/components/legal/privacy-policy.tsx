@@ -61,7 +61,7 @@ const SECTIONS: readonly LegalSection[] = [
           sites, your browser and device, page interactions, page speed and
           errors. It stores identifiers in your browser. We do not send your
           account ID, name or email to Databuddy, and we do not run this tracker
-          on waitlist or sign-in completion pages.
+          on sign-in completion pages.
         </p>
         <p>
           In the signed-in web app, our server sends a separate, anonymous

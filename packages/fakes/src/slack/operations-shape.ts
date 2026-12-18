@@ -145,7 +145,7 @@ export interface SlackFakeOperations {
     options?: { readonly calls?: number }
   ) => Effect.Effect<void>;
   readonly react: (input: FakeReactionInput) => Effect.Effect<Envelope>;
-  readonly refuseConsent: () => Effect.Effect<void>;
+  readonly refuseConsent: (error?: string) => Effect.Effect<void>;
   readonly refuseNext: (method: string, error: string) => Effect.Effect<void>;
   readonly remove: (channel: string, ts: string) => Effect.Effect<Envelope>;
   readonly reply: (

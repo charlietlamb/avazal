@@ -1,6 +1,8 @@
 import { expect } from "bun:test";
+import { Membership } from "@avazal/auth/membership/membership";
 import { Database } from "@avazal/db/client";
 import {
+  accessRequest,
   account,
   member,
   organization,
@@ -257,12 +259,23 @@ it.live(ApiHarness, 60_000)("authentication", (it) => {
   );
 
   it.effect(
-    "SP-11 a Slack-only guest gets no workspace, however often they call",
+    "a Slack-only sign-in with a stale pending request provisions one workspace",
     () =>
       Effect.gen(function* () {
-        const browser = yield* signedUp("guest@slack-partner.test");
-        const id = yield* userId("guest@slack-partner.test");
+        const db = yield* Database;
+        const email = "guest@slack-partner.test";
+        const browser = yield* signedUp(email);
+        const id = yield* userId(email);
         yield* signInOnlyWithSlack(id);
+        const now = yield* Clock.currentTimeMillis;
+        yield* Effect.promise(() =>
+          db.insert(accessRequest).values({
+            id: "request_stale",
+            userId: id,
+            email,
+            createdAt: new Date(now),
+          })
+        );
 
         const call = yield* apiClient(browser);
         const replies = yield* Effect.all(
@@ -272,14 +285,12 @@ it.live(ApiHarness, 60_000)("authentication", (it) => {
           { concurrency: "unbounded" }
         );
 
-        expect(replies.map(({ status }) => status)).toEqual([403, 403, 403]);
-        expect(replies.map(({ body }) => body._tag)).toEqual([
-          "NoOrganization",
-          "NoOrganization",
-          "NoOrganization",
+        const memberships = yield* organizationsOf(id);
+        expect(replies.map(({ status }) => status)).toEqual([200, 200, 200]);
+        expect(memberships.map(({ role }) => role)).toEqual(["owner"]);
+        expect(yield* activeOrganizations(id)).toEqual([
+          memberships[0]?.organizationId ?? "missing",
         ]);
-        expect(yield* organizationsOf(id)).toEqual([]);
-        expect(yield* activeOrganizations(id)).toEqual([null]);
       }).pipe(Effect.scoped)
   );
 
@@ -335,6 +346,30 @@ it.live(ApiHarness, 60_000)("authentication", (it) => {
         yield* readUncached(browser);
         expect((yield* call("/v1/org/settings")).status).toBe(401);
       }).pipe(Effect.scoped)
+  );
+
+  it.effect("no resolved membership is a recoverable NoOrganization", () =>
+    Effect.gen(function* () {
+      const browser = yield* signedUp("recover@auth.test");
+      const membership = yield* Membership;
+      const unavailable = yield* apiClient(browser).pipe(
+        Effect.provideService(Membership, {
+          ...membership,
+          resolve: () => Effect.succeedNone,
+        })
+      );
+
+      expect(yield* unavailable("/v1/access")).toEqual({
+        status: 403,
+        body: {
+          _tag: "NoOrganization",
+          message: "This account has no workspace",
+        },
+      });
+
+      const call = yield* apiClient(browser);
+      expect((yield* call("/v1/access")).status).toBe(204);
+    }).pipe(Effect.scoped)
   );
 
   it.effect("only a missing session is unauthorized", () =>

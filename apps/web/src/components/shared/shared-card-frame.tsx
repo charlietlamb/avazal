@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AccessCard } from "@/components/auth/request-access/access-card";
+import { AccessCard } from "@/components/shared/access-card";
 import { SharedCardShell } from "@/components/shared/shared-card-shell";
 
 export function SharedCardFrame({

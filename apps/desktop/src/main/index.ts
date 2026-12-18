@@ -87,7 +87,8 @@ let checkSlackColumns: (() => void) | null = null;
 const queuedLinks: string[] = [];
 const resumeFile = join(app.getPath("userData"), "resume-path");
 let resumedPath = takeResumePath(resumeFile);
-let startPath = resumedPath ?? WORKSPACE_PATHS.home;
+const defaultPath = config.demo ? WORKSPACE_PATHS.home : WORKSPACE_PATHS.chat;
+let startPath = resumedPath ?? defaultPath;
 
 const send = <K extends keyof DesktopEvent>(
   channel: K,
@@ -123,7 +124,7 @@ const focusWindow = () => {
   }
 };
 
-const openWindow = (path: string = WORKSPACE_PATHS.home) => {
+const openWindow = (path: string = defaultPath) => {
   window = createMainWindow(path);
   window.on("closed", () => {
     window = null;

@@ -15,10 +15,10 @@ import { serverUrl } from "@/lib/server/server-url";
 import { queryClient } from "@/query-client";
 
 const SESSION_PATH = "/api/auth/get-session";
-const ACCESS_PATH = "/v1/access";
+const WORKSPACE_PATH = "/v1/access";
 
-export const checkBrowserAccess = () =>
-  fetch(ACCESS_PATH, { cache: "no-store" }).catch(() => null);
+const checkBrowserWorkspace = () =>
+  fetch(WORKSPACE_PATH, { cache: "no-store" }).catch(() => null);
 
 const RETRY_DELAYS_MS = [250, 750, 1500];
 
@@ -36,7 +36,7 @@ const getSession = createServerFn({ method: "GET" }).handler(() => {
     .catch(() => null)
     .then((response) =>
       sessionOf(response, () =>
-        fetch(`${baseUrl}${ACCESS_PATH}`, { headers }).catch(() => null)
+        fetch(`${baseUrl}${WORKSPACE_PATH}`, { headers }).catch(() => null)
       )
     );
 });
@@ -44,7 +44,7 @@ const getSession = createServerFn({ method: "GET" }).handler(() => {
 const getDesktopSession = () =>
   fetch(SESSION_PATH)
     .catch(() => null)
-    .then((response) => sessionOf(response, checkBrowserAccess));
+    .then((response) => sessionOf(response, checkBrowserWorkspace));
 
 const fetchSessionOnce = (): Promise<SessionResult> =>
   desktop ? getDesktopSession() : getSession();
@@ -63,7 +63,10 @@ const fetchSession = async (): Promise<SessionResult> => {
 
 const confirmRemembered = (userId: string) =>
   fetchSession().then((result) => {
-    if (result.session === "unreachable" || result.userId === userId) {
+    if (
+      result.session === "unreachable" ||
+      (result.session === "signedIn" && result.userId === userId)
+    ) {
       return;
     }
     forgetUser();

@@ -43,6 +43,11 @@ export const clickMenuItem = (app: ElectronApplication, id: string) =>
 const packagedExecutable = (bundle: string) =>
   join(bundle, "Contents", "MacOS", basename(bundle, ".app"));
 
+const desktopApiEnv = (): Record<string, string> => {
+  const url = process.env.AVAZAL_API_URL ?? process.env.E2E_DESKTOP_API_URL;
+  return url === undefined ? {} : { AVAZAL_API_URL: url };
+};
+
 export const launchDesktop = async (
   userData: string | null = mkdtempSync(join(tmpdir(), "avazal-desktop-")),
   packagedApp?: string,
@@ -95,6 +100,7 @@ export const launchDesktop = async (
     ],
     env: {
       ...process.env,
+      ...desktopApiEnv(),
       AVAZAL_BACKGROUND: process.env.E2E_DESKTOP_VISIBLE ? "" : "1",
       AVAZAL_HIDDEN: process.env.E2E_DESKTOP_VISIBLE ? "" : "1",
       ...(userData === null ? {} : { AVAZAL_USER_DATA: userData }),
@@ -171,7 +177,10 @@ const asTestOrg: BrowserSignIn = async (page, origin) => {
 export const signInDesktop = async (
   desktop: Desktop,
   browser: Browser,
-  signInBrowser: BrowserSignIn = asTestOrg
+  signInBrowser: BrowserSignIn = asTestOrg,
+  ready = desktop.window.locator(
+    "[data-design=sidebar], [data-design=chat-sidebar]"
+  )
 ) => {
   await desktop.window
     .getByRole("button", { name: "Sign in with Google" })
@@ -194,7 +203,7 @@ export const signInDesktop = async (
   );
   await context.close();
   await desktop.openDeepLink(deepLink(`auth/callback#token=${token}`));
-  await expect(desktop.window.locator("[data-design=sidebar]")).toBeVisible({
+  await expect(ready).toBeVisible({
     timeout: SIGN_IN_TIMEOUT_MS,
   });
 };

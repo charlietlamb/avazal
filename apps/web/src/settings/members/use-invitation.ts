@@ -1,4 +1,7 @@
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
+import { wipeDeviceCache } from "@/data/device-cache/open-device-cache";
+import { forgetUser } from "@/data/device-cache/remembered-user";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { authClient } from "@/lib/auth/auth-client";
 import { unwrap } from "@/lib/auth/auth-result";
@@ -16,22 +19,32 @@ const invitationQuery = (invitationId: string) =>
     meta: INLINE_ERRORS,
   });
 
-const goToInbox = () => window.location.assign("/");
-
 export function useInvitation(invitationId: string) {
   const email = useSessionUser()?.email ?? null;
   const query = useQuery(invitationQuery(invitationId));
   const accept = useMutation({
-    mutationFn: () =>
-      unwrap(authClient.organization.acceptInvitation({ invitationId })),
+    mutationFn: async () => {
+      const { member } = await unwrap(
+        authClient.organization.acceptInvitation({ invitationId })
+      );
+      await unwrap(
+        authClient.organization.setActive({
+          organizationId: member.organizationId,
+        })
+      );
+    },
     meta: INLINE_ERRORS,
-    onSuccess: goToInbox,
+    onSuccess: async () => {
+      forgetUser();
+      await wipeDeviceCache();
+      window.location.assign(WORKSPACE_PATHS.chat);
+    },
   });
   const decline = useMutation({
     mutationFn: () =>
       unwrap(authClient.organization.rejectInvitation({ invitationId })),
     meta: INLINE_ERRORS,
-    onSuccess: goToInbox,
+    onSuccess: () => window.location.assign("/"),
   });
   const failed = query.error ?? accept.error ?? decline.error;
   return {

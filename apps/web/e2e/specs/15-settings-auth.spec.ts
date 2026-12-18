@@ -6,11 +6,10 @@ const DRAFTS_URL = /\/w\/settings\/drafts$/;
 const PROFILE_URL = /\/w\/settings\/profile$/;
 const MEMBERS_URL = /\/w\/settings\/members$/;
 const DISCARD = /^Discard/;
+const COLD_LOAD_MS = 30_000;
 
 const atLanding = (url: URL) =>
   url.pathname === "/" && !url.searchParams.has("error");
-
-const atMailHome = (url: URL) => url.pathname === "/w";
 
 const settingsSave = (page: Page) =>
   page.locator("[data-design=settings-save]");
@@ -36,7 +35,7 @@ test.describe("signed out", () => {
     await page.goto(
       `/api/auth/callback/google?error=access_denied&state=${state}`
     );
-    await expect(page).toHaveURL(atLanding);
+    await expect(page).toHaveURL(atLanding, { timeout: COLD_LOAD_MS });
     await expect(
       toasts(page).filter({ hasText: "Google sign-in was cancelled" })
     ).toBeVisible();
@@ -46,7 +45,7 @@ test.describe("signed out", () => {
     page,
   }) => {
     await page.goto("/api/auth/callback/google?code=stale&state=stale");
-    await expect(page).toHaveURL(atLanding);
+    await expect(page).toHaveURL(atLanding, { timeout: COLD_LOAD_MS });
     await expect(
       toasts(page).filter({ hasText: "Google sign-in didn't finish" })
     ).toBeVisible();
@@ -113,7 +112,7 @@ test("A workspace rename that fails says so next to the field", async ({
   );
   await name.fill("Avazal Renamed");
   await name.press("Enter");
-  await expect(page.getByText("Couldn't save. Try again.")).toBeVisible();
+  await expect(page.getByText("Couldn't save", { exact: true })).toBeVisible();
   await expect(name).toHaveValue("Avazal Renamed");
 
   await page.unroute("**/api/auth/organization/update");
@@ -126,7 +125,9 @@ test("A workspace rename that fails says so next to the field", async ({
     );
     await name.press("Enter");
     await saved;
-    await expect(page.getByText("Couldn't save. Try again.")).toHaveCount(0);
+    await expect(page.getByText("Couldn't save", { exact: true })).toHaveCount(
+      0
+    );
     await expect(settingsSave(page)).toBeDisabled();
     await page.reload();
     await expect(name).toHaveValue(next);
@@ -190,21 +191,29 @@ test("An invite is sent, then accepted once the email is verified", async ({
     [email]
   );
 
+  expect(invite?.id).toBeTruthy();
+  const invitePath = `/w/accept-invite/${invite?.id}`;
+  await page.goto(invitePath);
+  await expect(
+    page.getByRole("heading", { name: "This invite is for a different email" })
+  ).toBeVisible({ timeout: COLD_LOAD_MS });
+  await expect(
+    page.getByRole("button", { name: "Accept and join" })
+  ).toHaveCount(0);
+
   const context = await browser.newContext({
     baseURL,
     storageState: { cookies: [], origins: [] },
   });
   const invitee = await context.newPage();
   const origin = new URL(baseURL ?? "").origin;
-  await invitee.request.post("/api/auth/sign-up/email", {
+  const credentials = { email, password: "correct-horse-battery-staple" };
+  const signedUp = await invitee.request.post("/api/auth/sign-up/email", {
     headers: { origin },
-    data: {
-      email,
-      password: "correct-horse-battery-staple",
-      name: "Ivy Invitee",
-    },
+    data: { ...credentials, name: "Ivy Invitee" },
   });
-  await invitee.goto(`/w/accept-invite/${invite?.id}`);
+  expect(signedUp.ok()).toBe(true);
+  await invitee.goto(invitePath);
   await expect(
     invitee.getByRole("heading", { name: "Confirm your email to join" })
   ).toBeVisible();
@@ -212,20 +221,34 @@ test("An invite is sent, then accepted once the email is verified", async ({
     invitee.getByRole("button", { name: "Sign in with Google" })
   ).toBeVisible();
 
+  await context.clearCookies();
   await stackQuery(`UPDATE "user" SET email_verified = true WHERE email = $1`, [
     email,
   ]);
+  const signedIn = await invitee.request.post("/api/auth/sign-in/email", {
+    headers: { origin },
+    data: credentials,
+  });
+  expect(signedIn.ok()).toBe(true);
   await invitee.reload();
   await expect(
     invitee.getByRole("heading", { name: "Join Avazal Test" })
   ).toBeVisible();
   await invitee.getByRole("button", { name: "Accept and join" }).click();
-  await invitee.waitForURL(atMailHome);
-  const joined = await stackQuery(
-    `SELECT m.role FROM member m JOIN "user" u ON u.id = m.user_id JOIN organization o ON o.id = m.organization_id WHERE u.email = $1 AND o.name = 'Avazal Test'`,
+  await invitee.waitForURL((url) => url.pathname === "/w/chat");
+  const access = await invitee.request.get("/v1/access");
+  expect(access.ok()).toBe(true);
+  const joined = await stackQuery<{ organization_id: string; role: string }>(
+    `SELECT m.role, m.organization_id FROM member m JOIN "user" u ON u.id = m.user_id JOIN organization o ON o.id = m.organization_id WHERE u.email = $1 AND o.name = 'Avazal Test'`,
     [email]
   );
-  expect(joined).toEqual([{ role: "member" }]);
+  expect(joined).toEqual([
+    { role: "member", organization_id: expect.any(String) },
+  ]);
+  const session = await invitee.request.get("/api/auth/get-session");
+  expect(await session.json()).toMatchObject({
+    session: { activeOrganizationId: joined[0]?.organization_id },
+  });
   await context.close();
   await stackQuery(
     `DELETE FROM member WHERE user_id = (SELECT id FROM "user" WHERE email = $1)`,

@@ -25,9 +25,9 @@ export const signInWithTestOrg = async (page: Page) => {
   });
   expect(response.ok(), "test org sign-in failed").toBe(true);
   await page.goto("/w");
-  await expect(page.locator("[data-design=sidebar]")).toBeVisible({
-    timeout: SEED_TIMEOUT_MS,
-  });
+  await expect(
+    page.locator("[data-design=sidebar], [data-design=chat-sidebar]").first()
+  ).toBeVisible({ timeout: SEED_TIMEOUT_MS });
 };
 
 const IMAGE_PROXY = "/v1/mail/image";

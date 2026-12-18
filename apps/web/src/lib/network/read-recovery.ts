@@ -27,7 +27,6 @@ const ACCESS_TAGS = new Set([
   "Unauthorized",
   "Forbidden",
   "NotFound",
-  "AccessPending",
   "NoOrganization",
   "FeatureOff",
   "ReconnectRequired",

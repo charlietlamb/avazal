@@ -18,13 +18,13 @@ import home from "./markdown/index.md?raw";
 import privacy from "./markdown/privacy.md?raw";
 
 const MARKDOWN = "text/markdown";
-const pricing = `# Avazal pricing and access\n\n${PRICING_DESCRIPTION}\n\n## Request access\n\n${PRICING_ACCESS_DETAILS}\n\n[Request access](/) · [Developer quickstart](https://docs.avazal.com/quickstart)\n`;
+const pricing = `# Avazal pricing and access\n\n${PRICING_DESCRIPTION}\n\n## Get started\n\n${PRICING_ACCESS_DETAILS}\n\n[Get started](/) · [Developer quickstart](https://docs.avazal.com/quickstart)\n`;
 const notFound =
   "# Page not found\n\nThis Avazal page does not exist. See the [site index](/llms.txt) or [browse developer documentation](https://docs.avazal.com).\n";
 const download = `# Download Avazal for macOS\n\n${DOWNLOAD_DESCRIPTION}\n\n- [Apple silicon](${installerUrl("arm64")})\n- [Intel](${installerUrl("x64")})\n`;
 
 const about = `# About Avazal\n\n${PRODUCT_DESCRIPTION}\n\nWorkspace members choose what to connect and what their agents can access. See the [security overview](${DOCS_URL}/security) or [contact Avazal](/contact).\n`;
-const contact = `# Contact Avazal\n\nEmail [${PRIVACY_EMAIL}](mailto:${PRIVACY_EMAIL}) for access and support. Do not send passwords, API keys or workspace content.\n\nFor vulnerability reports, see [security reporting](${DOCS_URL}/security#reporting-a-problem). For privacy and data requests, see the [Privacy Policy](/privacy).\n`;
+const contact = `# Contact Avazal\n\nEmail [${PRIVACY_EMAIL}](mailto:${PRIVACY_EMAIL}) for support. Do not send passwords, API keys or workspace content.\n\nFor vulnerability reports, see [security reporting](${DOCS_URL}/security#reporting-a-problem). For privacy and data requests, see the [Privacy Policy](/privacy).\n`;
 const developers = [
   `# ${DEVELOPER_TITLE}`,
   DEVELOPER_DESCRIPTION,

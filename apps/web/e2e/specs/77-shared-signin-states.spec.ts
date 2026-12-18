@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { CHAT_STATE } from "../chat";
 import { settle } from "../layout-shift";
 import { disconnectSlack, SLACK_CONTROL } from "../slack";
-import { stackQuery } from "../support";
+import { sessionToken, stackQuery } from "../support";
 import {
   ITEMS,
   LIST_TITLE,
@@ -79,15 +79,20 @@ test("SP-01 SP-19: a signed-out visitor gets the sign-in card with who and where
 
   await page.goto(listLink(seed.secret.id));
   await expect(page.getByText(FROM_PRIVATE)).toBeVisible();
-  await expectNoContent(page, `lst_${seed.secret.id}`, [
-    SECRET_TITLE,
-    SECRET_ITEM,
-  ]);
+  const privateId = `lst_${seed.secret.id}`;
+  await expectNoContent(page, privateId, [SECRET_TITLE, SECRET_ITEM]);
+  expect(
+    (
+      await page.request.post("/v1/access/requests", {
+        data: { sourceObjectId: privateId },
+      })
+    ).status()
+  ).toBe(401);
   const pullLine = page.locator(PULL_LINE);
   await expect(pullLine).toContainText("Made with Avazal");
   await expect(
-    pullLine.getByRole("link", { name: "Request access" })
-  ).toHaveAttribute("href", `/?from=lst_${seed.secret.id}`);
+    pullLine.getByRole("link", { name: "Get started" })
+  ).toHaveAttribute("href", "/");
   await page.context().close();
 });
 
@@ -114,27 +119,40 @@ test("SP-04: a teammate outside the private channel is told who to ask and can m
   await page.context().close();
 });
 
-test("SP-05: someone from another company requests access from the link, and the request remembers it", async ({
+test("SP-05: an outsider can ask for access to this list without seeing any private content", async ({
   browser,
 }) => {
-  const { email, page } = await outsider(browser, "sp05");
+  const { page } = await outsider(browser, "sp05");
   const id = `lst_${seed.list.id}`;
   await page.goto(`/o/${id}`);
   await expect(
     page.getByRole("heading", { name: "Request access" })
   ).toBeVisible();
   await expect(page.getByText(SHARED_WITH_YOU)).toBeVisible();
-  await expect(page.getByLabel("Work email")).toHaveValue(email);
   await expectNoContent(page, id, [LIST_TITLE, ...ITEMS]);
   await page.getByRole("button", { name: "Request access" }).click();
   await expect(
     page.getByRole("heading", { name: "Request sent" })
   ).toBeVisible();
-  const rows = await stackQuery<{ source_object_id: string | null }>(
-    "SELECT source_object_id FROM access_requests WHERE email = $1",
-    [email]
+  await expectNoContent(page, id, [LIST_TITLE, ...ITEMS]);
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Request sent" })
+  ).toBeVisible();
+  await expectNoContent(page, id, [LIST_TITLE, ...ITEMS]);
+  const rows = await stackQuery<{ source_object_id: string }>(
+    "SELECT r.source_object_id FROM resource_access_requests r JOIN session s ON s.user_id = r.user_id WHERE s.token = $1",
+    [await sessionToken(page)]
   );
   expect(rows).toEqual([{ source_object_id: id }]);
+  await page.goto(listLink(seed.secret.id));
+  await expect(
+    page.getByRole("button", { name: "Request access" })
+  ).toBeVisible();
+  await expectNoContent(page, `lst_${seed.secret.id}`, [
+    SECRET_TITLE,
+    SECRET_ITEM,
+  ]);
   await page.context().close();
 });
 
@@ -170,7 +188,9 @@ for (const theme of THEMES) {
     const other = await outsider(browser, `shot-other-${theme}`);
     await themed(other.page, theme);
     await other.page.goto(listLink(seed.list.id));
-    await expect(other.page.getByLabel("Work email")).toHaveValue(other.email);
+    await expect(
+      other.page.getByRole("heading", { name: "Request access" })
+    ).toBeVisible();
     await settle(other.page);
     await shot(other.page, `shared-request-${theme}`);
     await other.page.context().close();

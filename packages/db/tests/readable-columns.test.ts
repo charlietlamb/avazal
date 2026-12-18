@@ -24,6 +24,9 @@ const ENUM = "enum or status tag";
 const CURSOR = "provider sync cursor";
 
 const READABLE: Readonly<Record<string, string>> = {
+  "resource_access_requests.user_id": ID,
+  "resource_access_requests.source_object_id":
+    "opaque resource id for request deduplication",
   "github_delivery.event": ENUM,
   "github_delivery.installation_id": ID,
   "github_delivery.repository_id": ID,

@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 
-const WAITLIST_MARK = "+waitlist@";
+const NO_PLAN_MARK = "+waitlist@";
 
 const AutumnRequest = Schema.Struct({
   id: Schema.optional(Schema.String),
@@ -24,7 +24,7 @@ const decodeEntity = Schema.decodeUnknownSync(AutumnEntity);
 interface Customer {
   denied: ReadonlySet<string>;
   readonly features: Map<string, boolean>;
-  readonly waitlisted: boolean;
+  readonly hasPlan: boolean;
 }
 
 const CUSTOMER_PATH = /^\/v1\/customers\/([^/]+)$/;
@@ -42,14 +42,14 @@ export const makeAutumnFake = () => {
     const created: Customer = {
       denied: new Set(),
       features: new Map(),
-      waitlisted: email?.includes(WAITLIST_MARK) ?? false,
+      hasPlan: !email?.includes(NO_PLAN_MARK),
     };
     customers.set(id, created);
     return created;
   };
 
-  const view = ({ features, waitlisted }: Customer) => ({
-    products: waitlisted ? [] : [{ id: "e2e", name: "E2E", status: "active" }],
+  const view = ({ features, hasPlan }: Customer) => ({
+    products: hasPlan ? [{ id: "e2e", name: "E2E", status: "active" }] : [],
     features: Object.fromEntries(
       [...features].map(([id, unlimited]) => [
         id,
@@ -82,7 +82,7 @@ export const makeAutumnFake = () => {
       return {
         allowed:
           !target.denied.has(feature) &&
-          (!target.waitlisted || target.features.has(feature)),
+          (target.hasPlan || target.features.has(feature)),
       };
     }
     if (path === "/v1/events.aggregate") {

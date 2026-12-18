@@ -1,7 +1,7 @@
-import { AccessPending, NoOrganization } from "@avazal/schema/errors";
+import { NoOrganization } from "@avazal/schema/errors";
 import { Option, Schema } from "effect";
 
-type SessionState = "signedIn" | "signedOut" | "unreachable" | "waitlisted";
+type SessionState = "signedIn" | "signedOut" | "unreachable" | "noOrganization";
 
 export interface SessionResult {
   readonly session: SessionState;
@@ -12,9 +12,7 @@ const SessionBody = Schema.Struct({
   user: Schema.Struct({ id: Schema.String }),
 });
 const decodeSessionBody = Schema.decodeUnknownOption(SessionBody);
-const decodeAwaitingAccess = Schema.decodeUnknownOption(
-  Schema.Union(AccessPending, NoOrganization)
-);
+const decodeNoOrganization = Schema.decodeUnknownOption(NoOrganization);
 
 const NOT_JSON = Symbol("not json");
 
@@ -23,15 +21,22 @@ const bodyOf = (response: Response): Promise<unknown> =>
 
 export const state = (session: SessionState): SessionResult => ({ session });
 
-const accessOf = async (response: Response | null, userId: string) =>
-  response?.status === 403 &&
-  Option.isSome(decodeAwaitingAccess(await bodyOf(response)))
-    ? state("waitlisted")
-    : { session: "signedIn" as const, userId };
+const workspaceSession = async (
+  response: Response | null,
+  userId: string
+): Promise<SessionResult> => {
+  if (response?.status === 401) {
+    return state("signedOut");
+  }
+  const missing =
+    response?.status === 403 &&
+    Option.isSome(decodeNoOrganization(await bodyOf(response)));
+  return { session: missing ? "noOrganization" : "signedIn", userId };
+};
 
 export const sessionOf = async (
   response: Response | null,
-  checkAccess: () => Promise<Response | null>
+  checkWorkspace: () => Promise<Response | null>
 ): Promise<SessionResult> => {
   if (response?.status === 401) {
     return state("signedOut");
@@ -46,5 +51,5 @@ export const sessionOf = async (
   const session = decodeSessionBody(body);
   return Option.isNone(session)
     ? state("signedOut")
-    : accessOf(await checkAccess(), session.value.user.id);
+    : workspaceSession(await checkWorkspace(), session.value.user.id);
 };

@@ -79,7 +79,16 @@ const membershipsOf = (id: string) =>
     )
   );
 
-const refusedAs = (
+const ownsSeparateWorkspace = (
+  memberships: readonly { organizationId: string; role: string }[],
+  slackOrganizationId: string
+) => {
+  expect(memberships).toHaveLength(1);
+  expect(memberships[0]?.role).toBe("owner");
+  expect(memberships[0]?.organizationId).not.toBe(slackOrganizationId);
+};
+
+const firstUseAs = (
   slug: string,
   flag: { isGuest: true } | { isDeleted: true }
 ) =>
@@ -103,13 +112,12 @@ const refusedAs = (
       DEFAULT_WORKSPACE.team
     );
 
-    const settings = yield* call("/v1/org/settings");
-
-    expect([settings.status, settings.body._tag]).toEqual([
-      403,
-      "NoOrganization",
-    ]);
-    expect(yield* membershipsOf(id)).toEqual([]);
+    expect((yield* call("/v1/access")).status).toBe(204);
+    expect(yield* call("/v1/chat/workspaces")).toEqual({
+      status: 200,
+      body: [],
+    });
+    ownsSeparateWorkspace(yield* membershipsOf(id), team.organizationId);
   }).pipe(Effect.scoped);
 
 it.live(ChatApiHarness, 120_000)("continue with slack", (it) => {
@@ -167,32 +175,28 @@ it.live(ChatApiHarness, 120_000)("continue with slack", (it) => {
       }).pipe(Effect.scoped)
   );
 
-  it.effect("SP-07 a Slack guest of that team gets request access", () =>
-    refusedAs("sp07", { isGuest: true })
+  it.effect(
+    "SP-07 a Slack guest gets their own workspace, not the team's",
+    () => firstUseAs("sp07", { isGuest: true })
   );
 
-  it.effect("a deactivated member of that team gets request access", () =>
-    refusedAs("revoked", { isDeleted: true })
+  it.effect("a deactivated Slack member cannot auto-join the team", () =>
+    firstUseAs("revoked", { isDeleted: true })
   );
 
   it.effect(
-    "SP-06 a Slack user from another team gets request access, even with a roster id that matches",
+    "SP-06 a roster ID from another team cannot auto-join the workspace",
     () =>
       Effect.gen(function* () {
-        yield* connectedTeam("sp06");
+        const team = yield* connectedTeam("sp06");
         const { id, call } = yield* signedInWithSlack(
           "sp06",
           teammate("sp06"),
           "T0OTHER"
         );
 
-        const settings = yield* call("/v1/org/settings");
-
-        expect([settings.status, settings.body._tag]).toEqual([
-          403,
-          "NoOrganization",
-        ]);
-        expect(yield* membershipsOf(id)).toEqual([]);
+        expect((yield* call("/v1/access")).status).toBe(204);
+        ownsSeparateWorkspace(yield* membershipsOf(id), team.organizationId);
       }).pipe(Effect.scoped)
   );
 });

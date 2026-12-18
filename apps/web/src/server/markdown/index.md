@@ -10,7 +10,7 @@ Avazal is the system of record for engineering work: everything your team decide
 
 ## Get started
 
-- [Request access](https://www.avazal.com/) to join Avazal.
+- [Sign in](https://www.avazal.com/) to get started with Avazal.
 - [Download Avazal for macOS](https://www.avazal.com/download).
 - [Read the developer quickstart](https://docs.avazal.com/quickstart) or [connect an MCP client](https://docs.avazal.com/connect-mcp).
 - [Pricing and access](https://www.avazal.com/pricing).

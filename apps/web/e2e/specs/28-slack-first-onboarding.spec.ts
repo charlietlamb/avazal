@@ -116,7 +116,7 @@ test.afterAll(async () => {
 });
 
 test("a fresh account only sees Slack onboarding, including old Google links", async () => {
-  for (const path of ["/w", "/w/calendar", LEGACY_WELCOME]) {
+  for (const path of [LEGACY_WELCOME, "/w/chat"]) {
     await page.goto(path);
     await expect(
       page.getByRole("heading", { name: "Connect your Slack" })

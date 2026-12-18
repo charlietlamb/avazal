@@ -29,11 +29,16 @@ describe("dashboardView", () => {
 
   test("a failed live check keeps a confirmed session", () => {
     expect(dashboardView("signedIn", failed, true)).toBe("dashboard");
-    expect(dashboardView("waitlisted", failed, true)).toBe("waitlisted");
+    expect(dashboardView("noOrganization", failed, true)).toBe(
+      "noOrganization"
+    );
   });
 
-  test("keeps waitlisted users on the waitlist", () => {
-    expect(dashboardView("waitlisted", pending, true)).toBe("waitlisted");
-    expect(dashboardView("waitlisted", settled, true)).toBe("signedOut");
+  test("keeps missing workspace separate from a signed-out session", () => {
+    expect(dashboardView("noOrganization", warm, true)).toBe("noOrganization");
+    expect(dashboardView("noOrganization", pending, true)).toBe(
+      "noOrganization"
+    );
+    expect(dashboardView("noOrganization", settled, true)).toBe("signedOut");
   });
 });

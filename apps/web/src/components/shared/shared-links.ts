@@ -42,6 +42,3 @@ export const appLinkOf = (id: string, object: AccessibleObject) => {
 };
 
 export const sharedListId = (object: ListObject) => `lst_${object.fileId}`;
-
-export const requestAccessHref = (id: string) =>
-  `/?${new URLSearchParams({ from: id })}`;

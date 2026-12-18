@@ -1,6 +1,5 @@
 import type { Database } from "@avazal/db/client";
 import {
-  accessRequest,
   account,
   chatMember,
   chatWorkspace,
@@ -55,20 +54,6 @@ export const findUser = async (db: Reader, userId: string) => {
     .from(user)
     .where(eq(user.id, userId));
   return row;
-};
-
-export const accessApproved = async (db: Reader, userId: string) => {
-  const [row] = await db
-    .select({ id: accessRequest.id })
-    .from(accessRequest)
-    .where(
-      and(
-        eq(accessRequest.userId, userId),
-        eq(accessRequest.status, "approved")
-      )
-    )
-    .limit(1);
-  return row !== undefined;
 };
 
 export const slackSignins = async (db: Reader, userId: string) => {
@@ -126,18 +111,6 @@ export const teamOrganizationId = async (db: Reader, userId: string) => {
     .orderBy(asc(chatWorkspace.createdAt))
     .limit(1);
   return row?.id;
-};
-
-export const signsInOnlyWith = async (
-  db: Reader,
-  userId: string,
-  providerId: string
-) => {
-  const rows = await db
-    .select({ providerId: account.providerId })
-    .from(account)
-    .where(eq(account.userId, userId));
-  return rows.length > 0 && rows.every((row) => row.providerId === providerId);
 };
 
 export const sessionOrganizationId = async (

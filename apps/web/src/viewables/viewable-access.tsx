@@ -3,10 +3,10 @@ import { cn } from "@avazal/ui/lib/utils";
 import { CheckIcon, LockSimpleIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { AccessCard } from "@/components/auth/request-access/access-card";
-import { useSendAccessRequest } from "@/components/auth/request-access/access-request-queries";
+import { AccessCard } from "@/components/shared/access-card";
 import { SharedMarkTile } from "@/components/shared/shared-mark-tile";
 import { switchSharedAccount } from "@/components/shared/shared-session";
+import { useResourceAccessRequest } from "@/components/shared/use-resource-access-request";
 import { useSessionUser } from "@/lib/auth/auth-session-actions";
 
 const FULL = "h-9 w-full justify-center";
@@ -47,9 +47,9 @@ function AccessState({
 
 export function ViewableNoAccess({ id }: { readonly id: string }) {
   const user = useSessionUser();
-  const send = useSendAccessRequest();
+  const { pending, sent, submit } = useResourceAccessRequest(id);
   const email = user?.email ?? "";
-  if (send.isSuccess) {
+  if (sent) {
     return (
       <AccessState
         action={
@@ -60,7 +60,7 @@ export function ViewableNoAccess({ id }: { readonly id: string }) {
             Go to Avazal
           </Link>
         }
-        body={`We’ll email ${email} when you’re let in. This link will open it.`}
+        body="You’ll be able to open this link if the owner shares it with you."
         mark={<CheckIcon weight="bold" />}
         state="sent"
         title="Request sent"
@@ -73,14 +73,14 @@ export function ViewableNoAccess({ id }: { readonly id: string }) {
         <button
           className={cn(buttonVariants({ variant: "default" }), FULL)}
           data-request-access=""
-          disabled={send.isPending || email === ""}
-          onClick={() => send.mutate({ email, sourceObjectId: id })}
+          disabled={pending}
+          onClick={submit}
           type="button"
         >
           Request access
         </button>
       }
-      body="This is shared with specific people, or it no longer exists. Ask for access and its owner will get your request."
+      body="This is shared with specific people, or it no longer exists. Request access to this item."
       footer={
         <p className="flex max-w-full items-center gap-1.5 pt-4 text-ink-faint text-xs leading-4">
           <span className="min-w-0 truncate">{email}</span>

@@ -8,7 +8,6 @@ import {
 import { AgentRefinement } from "@avazal/auth/agents/agent-refinement";
 import { OAuthGrants } from "@avazal/auth/agents/oauth-grants";
 import { Membership } from "@avazal/auth/membership/membership";
-import { Billing } from "@avazal/billing/ports/billing";
 import { isFinal } from "@avazal/harnesses/schema/run-state";
 import {
   type AgentScope,
@@ -19,7 +18,6 @@ import {
 } from "@avazal/schema/agents/agent-scopes";
 import { ToolInput } from "@avazal/schema/agents/runs/events";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
-import { AccessPending } from "@avazal/schema/errors";
 import type { Agent, Member } from "@avazal/schema/principal";
 import {
   AgentAuthentication,
@@ -113,7 +111,6 @@ export const AgentAuthenticationLive = Layer.effect(
     const credentials = yield* AgentCredentials;
     const oauth = yield* OAuthGrants;
     const membership = yield* Membership;
-    const billing = yield* Billing;
     const refinement = yield* Effect.serviceOption(AgentRefinement);
     const runs = yield* RunStore;
     const gate = yield* RunGate;
@@ -162,9 +159,6 @@ export const AgentAuthenticationLive = Layer.effect(
         request.headers[CLIENT_HEADER] === "mcp"
           ? { ...refined, client: "mcp" }
           : refined;
-      if (!(yield* billing.hasAccess({ id: member.organizationId }))) {
-        return yield* new AccessPending();
-      }
       const pathname = new URL(request.url, INTERNAL_ORIGIN).pathname;
       const input = yield* request.text.pipe(
         Effect.flatMap(decodeInput),

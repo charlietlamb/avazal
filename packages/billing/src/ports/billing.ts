@@ -25,7 +25,6 @@ export interface BillingShape {
     customer: BillingCustomer,
     entitlement: Entitlement
   ) => Effect.Effect<boolean>;
-  readonly hasAccess: (customer: BillingCustomer) => Effect.Effect<boolean>;
   readonly register: (customer: BillingCustomer) => Effect.Effect<void>;
   readonly track: (
     customer: BillingCustomer,
@@ -41,7 +40,6 @@ export class Billing extends Context.Tag("@avazal/billing/Billing")<
 export const billingOff = (reason: string) =>
   Billing.of({
     entitled: () => Effect.succeed(true),
-    hasAccess: () => Effect.succeed(true),
     register: () => Effect.void,
     track: () => Effect.void,
     account: () => Effect.fail(new BillingUnavailable({ reason })),

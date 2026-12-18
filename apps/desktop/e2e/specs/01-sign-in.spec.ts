@@ -7,6 +7,7 @@ import {
 } from "../desktop";
 
 const WORKSPACE_HOME = "app://avazal/w";
+const CHAT_HOME = "app://avazal/w/chat";
 
 let desktop: Desktop;
 
@@ -20,7 +21,7 @@ test.afterEach(async () => {
 
 test("the window is hardened and served from the app protocol", async () => {
   const { window } = desktop;
-  await expect(window).toHaveURL(WORKSPACE_HOME);
+  await expect(window).toHaveURL(CHAT_HOME);
   await expect(
     window.getByRole("button", { name: "Sign in with Google" })
   ).toBeVisible();
@@ -46,11 +47,13 @@ test("the app root redirects to Workspace", async () => {
   ).toBeVisible();
 });
 
-test("signs in through the browser handoff and streams live mail", async ({
+test("signs in to chat through the browser handoff and can open live mail", async ({
   browser,
 }) => {
   await signInDesktop(desktop, browser);
   const { window } = desktop;
+  await expect(window).toHaveURL((url) => url.pathname === "/w/chat");
+  await window.goto(WORKSPACE_HOME);
   await expect(window.locator("[data-thread]").first()).toBeVisible();
   const stream = await window.evaluate(
     () =>
@@ -71,13 +74,38 @@ test("signs in through the browser handoff and streams live mail", async ({
   expect(cookie).not.toContain("session_token");
 });
 
+test("a remembered session without a workspace can retry without signing out", async ({
+  browser,
+}) => {
+  await signInDesktop(desktop, browser);
+  const { window } = desktop;
+  const workspaceAccess = "**/v1/access";
+  await window.route(workspaceAccess, (route) =>
+    route.fulfill({
+      status: 403,
+      json: { _tag: "NoOrganization", message: "No workspace" },
+    })
+  );
+  await window.reload();
+  await expect(
+    window.getByRole("heading", { name: "Your account has no workspace" })
+  ).toBeVisible();
+  await expect(window.locator("[data-design=chat-sidebar]")).toHaveCount(0);
+  await expect(window.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await window.unroute(workspaceAccess);
+  await window.getByRole("button", { name: "Try again" }).click();
+  await expect(window.locator("[data-design=chat-sidebar]")).toBeVisible();
+});
+
 test("a replayed or forged handoff is rejected", async ({ browser }) => {
   await signInDesktop(desktop, browser);
   const forged = Buffer.from(
     JSON.stringify({ identifier: "forged", state: "forged" })
   ).toString("base64url");
   await desktop.openDeepLink(deepLink(`auth/callback#token=${forged}`));
-  await expect(desktop.window.locator("[data-design=sidebar]")).toBeVisible();
+  await expect(
+    desktop.window.locator("[data-design=chat-sidebar]")
+  ).toBeVisible();
 });
 
 test("an open link reopens a closed window at its path", async () => {

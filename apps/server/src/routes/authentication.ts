@@ -1,8 +1,7 @@
 import { Auth } from "@avazal/auth";
 import { Membership } from "@avazal/auth/membership/membership";
-import { Billing } from "@avazal/billing/ports/billing";
 import { Authentication } from "@avazal/schema/api/authentication";
-import { AccessPending, NoOrganization } from "@avazal/schema/errors";
+import { NoOrganization } from "@avazal/schema/errors";
 import { OrganizationId, UserId } from "@avazal/schema/principal";
 import { HttpApiError, HttpServerRequest } from "@effect/platform";
 import { Effect, Layer, Option, Schema } from "effect";
@@ -35,7 +34,6 @@ export type SignedIn = Effect.Effect.Success<
 export const makeMemberOf = Effect.gen(function* () {
   const auth = yield* Auth;
   const membership = yield* Membership;
-  const billing = yield* Billing;
   return ({ headers, session, userId }: SignedIn) =>
     Effect.gen(function* () {
       const active = decodeOrganizationId(session.session.activeOrganizationId);
@@ -58,9 +56,6 @@ export const makeMemberOf = Effect.gen(function* () {
             previous: Option.getOrNull(active),
           })
         );
-      }
-      if (!(yield* billing.hasAccess({ id: member.organizationId }))) {
-        return yield* new AccessPending();
       }
       return { ...member, sessionId: session.session.id };
     });

@@ -16,7 +16,12 @@ export function SlackStep() {
   const { error } = useSearch({ strict: false });
   const navigate = useNavigate();
   const clearError = useCallback(() => {
-    navigate({ to: ".", search: {}, replace: true });
+    navigate({
+      to: ".",
+      search: ({ error: _error, ...rest }) => rest,
+      hash: true,
+      replace: true,
+    });
   }, [navigate]);
   useChatConnectResult(error, clearError, WORKSPACE_PATHS.welcome);
   const connect = () => startChatConnect(CONNECTABLE, WORKSPACE_PATHS.welcome);

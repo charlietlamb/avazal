@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { WorkspaceUnavailable } from "@/components/auth/workspace-unavailable";
 import { SignInCard } from "@/components/shared/sign-in-card";
 import { AccountSwitcher } from "@/components/shell/account/account-switcher";
 import {
@@ -9,11 +10,6 @@ import { authClient } from "@/lib/auth/auth-client";
 import { signOut } from "@/lib/auth/auth-session-actions";
 import { useSessionCookie } from "@/lib/auth/session-cookie";
 import type { SessionResult } from "@/lib/auth/session-state";
-import { lazyComponent } from "@/lib/lazy-component";
-
-const Waitlist = lazyComponent(() =>
-  import("@/components/auth/waitlist").then(({ Waitlist }) => Waitlist)
-);
 
 const ACCOUNT_ACTIONS: AccountActions = {
   signOut: () => signOut(),
@@ -49,7 +45,7 @@ export const dashboardView = (
   if (!confirmed) {
     return "signedOut";
   }
-  return session === "waitlisted" ? "waitlisted" : "dashboard";
+  return session === "noOrganization" ? "noOrganization" : "dashboard";
 };
 
 export function SessionGate({
@@ -66,8 +62,8 @@ export function SessionGate({
   if (view === "signedOut") {
     return signedOut;
   }
-  if (view === "waitlisted") {
-    return <Waitlist />;
+  if (view === "noOrganization") {
+    return <WorkspaceUnavailable />;
   }
   return <AccountContext value={ACCOUNT_ACTIONS}>{children}</AccountContext>;
 }

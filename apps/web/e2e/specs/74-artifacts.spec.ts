@@ -713,6 +713,12 @@ for (const theme of ["dark", "light"] as const) {
       mate.getByRole("heading", { name: "Request sent" })
     ).toBeVisible();
     expect(await mate.content()).not.toContain(TITLES.report);
+    await mate.reload();
+    await expect(state).toHaveAttribute("data-viewable-access-state", "sent");
+    await expect(
+      mate.getByRole("heading", { name: "Request sent" })
+    ).toBeVisible();
+    expect(await mate.content()).not.toContain(TITLES.report);
     await mate.screenshot({
       path: info.outputPath(`request-sent-${theme}.png`),
     });
@@ -733,8 +739,9 @@ for (const theme of ["dark", "light"] as const) {
     await choose(page, "report", "Just me");
     await mate.goto(pathOf("report"));
     await expect(
-      mate.getByRole("heading", { name: "You need access" })
+      mate.getByRole("heading", { name: "Request sent" })
     ).toBeVisible();
+    expect(await mate.content()).not.toContain(TITLES.report);
     await mate.context().close();
   });
 }
