@@ -94,7 +94,7 @@ export function WorkspaceDemoChannel({
         {thread && replied ? <WorkspaceDemoMessage {...SENT_REPLY} /> : null}
       </div>
       <WorkspaceDemoComposer
-        draft={typing ? REPLY : ""}
+        draft={typing ? REPLY : undefined}
         label={thread ? "Reply…" : `Message #${channel}`}
         running={running === true}
       />

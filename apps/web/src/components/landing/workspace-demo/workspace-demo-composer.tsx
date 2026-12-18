@@ -1,3 +1,4 @@
+import { InlineRef } from "@avazal/ui/components/inline-ref/inline-ref";
 import { COMPOSER_CARD } from "@avazal/ui/lib/styles/composer-card-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import {
@@ -11,6 +12,7 @@ import { ComposerFooter } from "@/components/chat/composer/frame/composer-footer
 import { ComposerTool } from "@/components/chat/composer/toolbar/composer-tool";
 import { ComposerToolbar } from "@/components/chat/composer/toolbar/composer-toolbar";
 import { SendButton } from "@/components/chat/composer/toolbar/send-button";
+import { type DemoPerson, YOU } from "@/components/landing/demo/demo-people";
 import { useDemoTyping } from "@/components/landing/workspace-demo/use-demo-typing";
 
 export function WorkspaceDemoComposer({
@@ -19,10 +21,15 @@ export function WorkspaceDemoComposer({
   running,
 }: {
   readonly label: string;
-  readonly draft: string;
+  readonly draft?: { readonly mention: DemoPerson; readonly text: string };
   readonly running: boolean;
 }) {
-  const text = useDemoTyping(draft, running, 49);
+  const mention = draft ? `@${draft.mention.name}` : "";
+  const text = useDemoTyping(
+    draft ? `${mention} ${draft.text}` : "",
+    running,
+    49
+  );
   return (
     <div className="mx-3 mb-3">
       <div className={COMPOSER_CARD}>
@@ -35,10 +42,14 @@ export function WorkspaceDemoComposer({
           >
             {draft ? (
               <>
-                <span className="font-medium text-link">
-                  {text.slice(0, 5)}
-                </span>
-                {text.slice(5)}
+                {text.length > 0 && (
+                  <InlineRef
+                    tone={draft.mention.id === YOU.id ? "attention" : "mention"}
+                  >
+                    {text.slice(0, mention.length)}
+                  </InlineRef>
+                )}
+                {text.slice(mention.length)}
                 <span className="ml-px inline-block h-[1em] w-px bg-ink align-text-bottom" />
               </>
             ) : (

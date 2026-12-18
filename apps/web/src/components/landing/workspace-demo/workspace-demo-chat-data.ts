@@ -1,6 +1,9 @@
 import { dan, ines, sarah, YOU } from "@/components/landing/demo/demo-people";
 
-export const REPLY = "@Ines the ridge photo is in the canvas.";
+export const REPLY = {
+  mention: ines,
+  text: "the ridge photo is in the canvas.",
+};
 export const ROOT = {
   person: ines,
   time: "10:41 AM",
@@ -77,4 +80,4 @@ export const THREAD = [
   { person: dan, time: "10:44 AM", text: "Do we have the final crop?" },
 ];
 
-export const SENT_REPLY = { person: YOU, time: "10:46 AM", text: REPLY };
+export const SENT_REPLY = { person: YOU, time: "10:46 AM", ...REPLY };
