@@ -22,15 +22,30 @@ test("Workspace GitHub credentials never enable Ledger authorization", async () 
 });
 
 test.each([
-  "LEDGER_SITE_ORIGIN",
-  "LEDGER_GITHUB_WEB_ORIGIN",
-])("invalid %s disables Ledger OAuth without failing its config load", async (key) => {
+  ["LEDGER_SITE_ORIGIN", "http://ledger.example.com"],
+  ["LEDGER_SITE_ORIGIN", "https://user@ledger.example.com"],
+  ["LEDGER_SITE_ORIGIN", "https://ledger.example.com/path"],
+  ["LEDGER_GITHUB_WEB_ORIGIN", "https://example.com"],
+])("invalid %s (%s) disables Ledger OAuth without failing its config load", async (key, value) => {
   const config = await fromConfig({
     LEDGER_GITHUB_CLIENT_ID: "ledger-client",
     LEDGER_GITHUB_CLIENT_SECRET: "ledger-secret",
-    [key]: "https://example.com",
+    [key]: value,
   });
   expect(Option.isNone(config)).toBe(true);
+});
+
+test.each([
+  [undefined, "https://www.avazal.com"],
+  ["https://ledger.example.com", "https://ledger.example.com"],
+  ["http://ledger.localhost:3015", "http://ledger.localhost:3015"],
+])("Ledger OAuth uses the configured site origin %s", async (value, expected) => {
+  const config = await fromConfig({
+    LEDGER_GITHUB_CLIENT_ID: "ledger-client",
+    LEDGER_GITHUB_CLIENT_SECRET: "ledger-secret",
+    ...(value === undefined ? {} : { LEDGER_SITE_ORIGIN: value }),
+  });
+  expect(Option.getOrThrow(config).siteOrigin).toBe(expected);
 });
 
 test.each([
