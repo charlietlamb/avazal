@@ -167,7 +167,7 @@ describe("read-only rendering of real Slack canvases", () => {
   });
 
   test("renders Slack dates as chips and keeps the bold colon after them", () => {
-    const host = render(real("spec-callout-dates"));
+    const host = render(real("callout-dates-tables"));
     const callout = host.querySelector("[data-callout][data-kind=callout]");
     const date = callout?.querySelector("[data-slack-token]");
     expect(date?.textContent).toBe("27 October 2026");
@@ -180,7 +180,7 @@ describe("read-only rendering of real Slack canvases", () => {
   });
 
   test("renders column layouts with Slack images through the file proxy", () => {
-    const host = render(real("roadmap-layout-images"), FILES);
+    const host = render(real("columns-and-images"), FILES);
     const layouts = host.querySelectorAll("[data-kind=layout]");
     expect(layouts).toHaveLength(2);
     const column = layouts[0]?.querySelector(":scope > [data-kind=column]");

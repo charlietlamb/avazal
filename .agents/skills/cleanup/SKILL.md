@@ -1,6 +1,6 @@
 ---
 name: cleanup
-description: Use when cleaning up, shrinking, or refactoring this repo. Remove unneeded logic, keep code minimal, split oversized files, prefer Effect-native APIs, use Effect Schema at boundaries, and follow the clean service/module style used in sphen.
+description: Use when cleaning up, shrinking, or refactoring this repo. Remove unneeded logic, keep code minimal, split oversized files, prefer Effect-native APIs, use Effect Schema at boundaries, and follow the service and module structure below.
 ---
 
 # Cleanup
@@ -20,9 +20,7 @@ Keep the implementation linear and boring:
 - Avoid hand-written duplicate types when a schema already exists.
 - Do not keep compatibility code unless something still calls it.
 
-## Sphen Pattern
-
-When unsure, compare against `../sphen`:
+## Service and module pattern
 
 - Contracts live in `packages/schema` and are shared by server/web.
 - HTTP handlers stay thin and delegate to services.
@@ -32,8 +30,6 @@ When unsure, compare against `../sphen`:
 - Long-running jobs are small `program.ts` files that call services.
 - Cross-cutting helpers live under `apps/server/src/lib`.
 - Domain areas own their own `service.ts`, `program.ts`, `config.ts`, and focused helpers.
-
-Do not copy sphen business logic. Copy its shape, naming discipline, and dependency boundaries.
 
 ## Refactor Rules
 

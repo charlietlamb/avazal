@@ -17,12 +17,12 @@ import {
 import { budgetWait } from "../../src/transport/wire";
 import comments from "../fixtures/list-record-comments.json";
 
-const list = ExternalId.make("F0CDU18FCTF");
+const list = ExternalId.make("F0EXAMPLE090");
 const [root] = comments.messages;
 
 const listFile = {
   file: {
-    id: "F0CDU18FCTF",
+    id: "F0EXAMPLE090",
     filetype: "list",
     list_metadata: { schema: [{ id: "Col1", key: "name", type: "text" }] },
   },
@@ -30,7 +30,7 @@ const listFile = {
 
 const items = {
   items: [
-    { id: "Rec0CETLVD188", fields: [] },
+    { id: "Rec0EXAMPLE032", fields: [] },
     { id: "Rec0OTHER", fields: [] },
   ],
 };
@@ -89,7 +89,7 @@ describe("Slack list comment counts", () => {
         has_more: false,
       })
     );
-    expect(channels).toEqual(["C0CDU18FCTF"]);
+    expect(channels).toEqual(["C0EXAMPLE090"]);
     expect(counts).toEqual([1, 0]);
   });
 
@@ -130,5 +130,5 @@ test("rows Slack keeps archived come back marked archived after the open ones", 
     .pipe(Effect.provide(TestContext.TestContext), Effect.runPromise);
   expect(
     content.tasks.map((task) => `${task.id}:${task.archived === true}`)
-  ).toEqual(["Rec0CETLVD188:false", "Rec0OTHER:false", "Rec0ARCHIVED:true"]);
+  ).toEqual(["Rec0EXAMPLE032:false", "Rec0OTHER:false", "Rec0ARCHIVED:true"]);
 });

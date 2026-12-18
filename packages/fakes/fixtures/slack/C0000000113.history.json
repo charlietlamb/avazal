@@ -2,26 +2,26 @@
   "ok": true,
   "messages": [
     {
-      "user": "U0CBQCDCYVC",
+      "user": "U0000000146",
       "type": "message",
-      "ts": "1792885341.564079",
-      "bot_id": "B0CBS5SQP50",
-      "app_id": "A0CBL4DE4FM",
+      "ts": "1792885341.564032",
+      "bot_id": "B0000000103",
+      "app_id": "A0000000101",
       "text": "Attachment wrapping blocks",
-      "team": "T0CB9435L4X",
+      "team": "T0000000138",
       "bot_profile": {
-        "id": "B0CBS5SQP50",
+        "id": "B0000000103",
         "deleted": false,
-        "name": "Avazal Dev",
+        "name": "Sample Bot",
         "updated": 1792790566,
-        "app_id": "A0CBL4DE4FM",
-        "user_id": "U0CBQCDCYVC",
+        "app_id": "A0000000101",
+        "user_id": "U0000000146",
         "icons": {
-          "image_36": "https://a.slack-edge.com/80588/img/plugins/app/bot_36.png",
-          "image_48": "https://a.slack-edge.com/80588/img/plugins/app/bot_48.png",
-          "image_72": "https://a.slack-edge.com/80588/img/plugins/app/service_72.png"
+          "image_36": "https://example.com/assets/helper-36.png",
+          "image_48": "https://example.com/assets/helper-48.png",
+          "image_72": "https://example.com/assets/bot-72.png"
         },
-        "team_id": "T0CB9435L4X"
+        "team_id": "T0000000138"
       },
       "attachments": [
         {
@@ -86,7 +86,7 @@
       "attachments": [
         {
           "id": 1,
-          "footer_icon": "https://api.slack.com/img/blocks/bkb_template_images/profile_1.png",
+          "footer_icon": "https://example.com/assets/profile.png",
           "ts": 1792857600,
           "color": "E03E2F",
           "fallback": "TypeError: Cannot read properties of undefined (reading 'plan')",
@@ -95,7 +95,7 @@
           "title": "TypeError: Cannot read properties of undefined (reading 'plan')",
           "title_link": "https://example.com/sentry/123",
           "author_name": "billing-api · production",
-          "author_icon": "https://api.slack.com/img/blocks/bkb_template_images/profile_1.png",
+          "author_icon": "https://example.com/assets/profile.png",
           "footer": "Sentry",
           "fields": [
             {
@@ -113,9 +113,9 @@
         }
       ],
       "type": "message",
-      "ts": "1792885341.416739",
-      "bot_id": "B0CBS5SQP50",
-      "app_id": "A0CBL4DE4FM",
+      "ts": "1792885341.416031",
+      "bot_id": "B0000000103",
+      "app_id": "A0000000101",
       "metadata": {
         "event_type": "catalogue_entry",
         "event_payload": {
@@ -124,26 +124,26 @@
       }
     },
     {
-      "user": "U0CBQCDCYVC",
+      "user": "U0000000146",
       "type": "message",
-      "ts": "1792885341.016329",
-      "bot_id": "B0CBS5SQP50",
-      "app_id": "A0CBL4DE4FM",
+      "ts": "1792885341.016030",
+      "bot_id": "B0000000103",
+      "app_id": "A0000000101",
       "text": "Header levels and per-user buttons",
-      "team": "T0CB9435L4X",
+      "team": "T0000000138",
       "bot_profile": {
-        "id": "B0CBS5SQP50",
+        "id": "B0000000103",
         "deleted": false,
-        "name": "Avazal Dev",
+        "name": "Sample Bot",
         "updated": 1792790566,
-        "app_id": "A0CBL4DE4FM",
-        "user_id": "U0CBQCDCYVC",
+        "app_id": "A0000000101",
+        "user_id": "U0000000146",
         "icons": {
-          "image_36": "https://a.slack-edge.com/80588/img/plugins/app/bot_36.png",
-          "image_48": "https://a.slack-edge.com/80588/img/plugins/app/bot_48.png",
-          "image_72": "https://a.slack-edge.com/80588/img/plugins/app/service_72.png"
+          "image_36": "https://example.com/assets/helper-36.png",
+          "image_48": "https://example.com/assets/helper-48.png",
+          "image_72": "https://example.com/assets/bot-72.png"
         },
-        "team_id": "T0CB9435L4X"
+        "team_id": "T0000000138"
       },
       "metadata": {
         "event_type": "catalogue_entry",
@@ -175,7 +175,7 @@
                 "emoji": true
               },
               "value": "jim_only",
-              "visible_to_user_ids": ["U0CBXXXXXXX"]
+              "visible_to_user_ids": ["U0000000147"]
             },
             {
               "type": "button",
@@ -192,26 +192,26 @@
       ]
     },
     {
-      "user": "U0CBQCDCYVC",
+      "user": "U0000000146",
       "type": "message",
-      "ts": "1792885340.867099",
-      "bot_id": "B0CBS5SQP50",
-      "app_id": "A0CBL4DE4FM",
+      "ts": "1792885340.867028",
+      "bot_id": "B0000000103",
+      "app_id": "A0000000101",
       "text": "Task card block",
-      "team": "T0CB9435L4X",
+      "team": "T0000000138",
       "bot_profile": {
-        "id": "B0CBS5SQP50",
+        "id": "B0000000103",
         "deleted": false,
-        "name": "Avazal Dev",
+        "name": "Sample Bot",
         "updated": 1792790566,
-        "app_id": "A0CBL4DE4FM",
-        "user_id": "U0CBQCDCYVC",
+        "app_id": "A0000000101",
+        "user_id": "U0000000146",
         "icons": {
-          "image_36": "https://a.slack-edge.com/80588/img/plugins/app/bot_36.png",
-          "image_48": "https://a.slack-edge.com/80588/img/plugins/app/bot_48.png",
-          "image_72": "https://a.slack-edge.com/80588/img/plugins/app/service_72.png"
+          "image_36": "https://example.com/assets/helper-36.png",
+          "image_48": "https://example.com/assets/helper-48.png",
+          "image_72": "https://example.com/assets/bot-72.png"
         },
-        "team_id": "T0CB9435L4X"
+        "team_id": "T0000000138"
       },
       "metadata": {
         "event_type": "catalogue_entry",
@@ -224,7 +224,7 @@
           "type": "task_card",
           "block_id": "ZFYzt",
           "task_id": "backfill",
-          "title": "Backfill 16 one-off packs",
+          "title": "Re-export 16 sample records",
           "sources": [
             {
               "type": "url",
@@ -237,26 +237,26 @@
       ]
     },
     {
-      "user": "U0CBQCDCYVC",
+      "user": "U0000000146",
       "type": "message",
-      "ts": "1792885340.723069",
-      "bot_id": "B0CBS5SQP50",
-      "app_id": "A0CBL4DE4FM",
+      "ts": "1792885340.723027",
+      "bot_id": "B0000000103",
+      "app_id": "A0000000101",
       "text": "Plan block",
-      "team": "T0CB9435L4X",
+      "team": "T0000000138",
       "bot_profile": {
-        "id": "B0CBS5SQP50",
+        "id": "B0000000103",
         "deleted": false,
-        "name": "Avazal Dev",
+        "name": "Sample Bot",
         "updated": 1792790566,
-        "app_id": "A0CBL4DE4FM",
-        "user_id": "U0CBQCDCYVC",
+        "app_id": "A0000000101",
+        "user_id": "U0000000146",
         "icons": {
-          "image_36": "https://a.slack-edge.com/80588/img/plugins/app/bot_36.png",
-          "image_48": "https://a.slack-edge.com/80588/img/plugins/app/bot_48.png",
-          "image_72": "https://a.slack-edge.com/80588/img/plugins/app/service_72.png"
+          "image_36": "https://example.com/assets/helper-36.png",
+          "image_48": "https://example.com/assets/helper-48.png",
+          "image_72": "https://example.com/assets/bot-72.png"
         },
-        "team_id": "T0CB9435L4X"
+        "team_id": "T0000000138"
       },
       "metadata": {
         "event_type": "catalogue_entry",
@@ -268,21 +268,21 @@
         {
           "type": "plan",
           "block_id": "VYqOI",
-          "title": "Fix RevenueCat one-off sync",
+          "title": "Fix sample catalog export",
           "tasks": [
             {
               "task_id": "1",
-              "title": "Reproduce the 400",
+              "title": "Reproduce the sample validation error",
               "status": "complete"
             },
             {
               "task_id": "2",
-              "title": "Drop onetime from create body",
+              "title": "Filter empty rows before export",
               "status": "in_progress"
             },
             {
               "task_id": "3",
-              "title": "Backfill 16 packs",
+              "title": "Re-export 16 sample records",
               "status": "error"
             }
           ]
@@ -290,26 +290,26 @@
       ]
     },
     {
-      "user": "U0CBQCDCYVC",
+      "user": "U0000000146",
       "type": "message",
-      "ts": "1792885340.551459",
-      "bot_id": "B0CBS5SQP50",
-      "app_id": "A0CBL4DE4FM",
+      "ts": "1792885340.551026",
+      "bot_id": "B0000000103",
+      "app_id": "A0000000101",
       "text": "Data visualization block",
-      "team": "T0CB9435L4X",
+      "team": "T0000000138",
       "bot_profile": {
-        "id": "B0CBS5SQP50",
+        "id": "B0000000103",
         "deleted": false,
-        "name": "Avazal Dev",
+        "name": "Sample Bot",
         "updated": 1792790566,
-        "app_id": "A0CBL4DE4FM",
-        "user_id": "U0CBQCDCYVC",
+        "app_id": "A0000000101",
+        "user_id": "U0000000146",
         "icons": {
-          "image_36": "https://a.slack-edge.com/80588/img/plugins/app/bot_36.png",
-          "image_48": "https://a.slack-edge.com/80588/img/plugins/app/bot_48.png",
-          "image_72": "https://a.slack-edge.com/80588/img/plugins/app/service_72.png"
+          "image_36": "https://example.com/assets/helper-36.png",
+          "image_48": "https://example.com/assets/helper-48.png",
+          "image_72": "https://example.com/assets/bot-72.png"
         },
-        "team_id": "T0CB9435L4X"
+        "team_id": "T0000000138"
       },
       "metadata": {
         "event_type": "catalogue_entry",
@@ -350,35 +350,35 @@
             }
           },
           "preview_images": {
-            "preview_image_light_mode": "https://files.slack.com/files-pri/T0CB9435L4X-F0CBRURC6ER/preview.png",
-            "slack_file_id_light_mode": "F0CBRURC6ER",
-            "preview_image_dark_mode": "https://files.slack.com/files-pri/T0CB9435L4X-F0CBX2J3ERY/preview.png",
-            "slack_file_id_dark_mode": "F0CBX2J3ERY"
+            "preview_image_light_mode": "https://files.slack.com/files-pri/T0000000138-F0000000127/preview.png",
+            "slack_file_id_light_mode": "F0000000127",
+            "preview_image_dark_mode": "https://files.slack.com/files-pri/T0000000138-F0000000129/preview.png",
+            "slack_file_id_dark_mode": "F0000000129"
           }
         }
       ]
     },
     {
-      "user": "U0CBQCDCYVC",
+      "user": "U0000000146",
       "type": "message",
-      "ts": "1792885340.360639",
-      "bot_id": "B0CBS5SQP50",
-      "app_id": "A0CBL4DE4FM",
+      "ts": "1792885340.360025",
+      "bot_id": "B0000000103",
+      "app_id": "A0000000101",
       "text": "Data table block",
-      "team": "T0CB9435L4X",
+      "team": "T0000000138",
       "bot_profile": {
-        "id": "B0CBS5SQP50",
+        "id": "B0000000103",
         "deleted": false,
-        "name": "Avazal Dev",
+        "name": "Sample Bot",
         "updated": 1792790566,
-        "app_id": "A0CBL4DE4FM",
-        "user_id": "U0CBQCDCYVC",
+        "app_id": "A0000000101",
+        "user_id": "U0000000146",
         "icons": {
-          "image_36": "https://a.slack-edge.com/80588/img/plugins/app/bot_36.png",
-          "image_48": "https://a.slack-edge.com/80588/img/plugins/app/bot_48.png",
-          "image_72": "https://a.slack-edge.com/80588/img/plugins/app/service_72.png"
+          "image_36": "https://example.com/assets/helper-36.png",
+          "image_48": "https://example.com/assets/helper-48.png",
+          "image_72": "https://example.com/assets/bot-72.png"
         },
-        "team_id": "T0CB9435L4X"
+        "team_id": "T0000000138"
       },
       "metadata": {
         "event_type": "catalogue_entry",
@@ -512,26 +512,26 @@
       ]
     },
     {
-      "user": "U0CBQCDCYVC",
+      "user": "U0000000146",
       "type": "message",
-      "ts": "1792885340.096059",
-      "bot_id": "B0CBS5SQP50",
-      "app_id": "A0CBL4DE4FM",
+      "ts": "1792885340.096024",
+      "bot_id": "B0000000103",
+      "app_id": "A0000000101",
       "text": "Context actions block",
-      "team": "T0CB9435L4X",
+      "team": "T0000000138",
       "bot_profile": {
-        "id": "B0CBS5SQP50",
+        "id": "B0000000103",
         "deleted": false,
-        "name": "Avazal Dev",
+        "name": "Sample Bot",
         "updated": 1792790566,
-        "app_id": "A0CBL4DE4FM",
-        "user_id": "U0CBQCDCYVC",
+        "app_id": "A0000000101",
+        "user_id": "U0000000146",
         "icons": {
-          "image_36": "https://a.slack-edge.com/80588/img/plugins/app/bot_36.png",
-          "image_48": "https://a.slack-edge.com/80588/img/plugins/app/bot_48.png",
-          "image_72": "https://a.slack-edge.com/80588/img/plugins/app/service_72.png"
+          "image_36": "https://example.com/assets/helper-36.png",
+          "image_48": "https://example.com/assets/helper-48.png",
+          "image_72": "https://example.com/assets/bot-72.png"
         },
-        "team_id": "T0CB9435L4X"
+        "team_id": "T0000000138"
       },
       "metadata": {
         "event_type": "catalogue_entry",
@@ -589,26 +589,26 @@
       ]
     },
     {
-      "user": "U0CBQCDCYVC",
+      "user": "U0000000146",
       "type": "message",
-      "ts": "1792885339.945159",
-      "bot_id": "B0CBS5SQP50",
-      "app_id": "A0CBL4DE4FM",
+      "ts": "1792885339.945023",
+      "bot_id": "B0000000103",
+      "app_id": "A0000000101",
       "text": "Container block",
-      "team": "T0CB9435L4X",
+      "team": "T0000000138",
       "bot_profile": {
-        "id": "B0CBS5SQP50",
+        "id": "B0000000103",
         "deleted": false,
-        "name": "Avazal Dev",
+        "name": "Sample Bot",
         "updated": 1792790566,
-        "app_id": "A0CBL4DE4FM",
-        "user_id": "U0CBQCDCYVC",
+        "app_id": "A0000000101",
+        "user_id": "U0000000146",
         "icons": {
-          "image_36": "https://a.slack-edge.com/80588/img/plugins/app/bot_36.png",
-          "image_48": "https://a.slack-edge.com/80588/img/plugins/app/bot_48.png",
-          "image_72": "https://a.slack-edge.com/80588/img/plugins/app/service_72.png"
+          "image_36": "https://example.com/assets/helper-36.png",
+          "image_48": "https://example.com/assets/helper-48.png",
+          "image_72": "https://example.com/assets/bot-72.png"
         },
-        "team_id": "T0CB9435L4X"
+        "team_id": "T0000000138"
       },
       "metadata": {
         "event_type": "catalogue_entry",
@@ -661,26 +661,26 @@
       ]
     },
     {
-      "user": "U0CBQCDCYVC",
+      "user": "U0000000146",
       "type": "message",
-      "ts": "1792885339.337719",
-      "bot_id": "B0CBS5SQP50",
-      "app_id": "A0CBL4DE4FM",
+      "ts": "1792885339.337022",
+      "bot_id": "B0000000103",
+      "app_id": "A0000000101",
       "text": "Table block",
-      "team": "T0CB9435L4X",
+      "team": "T0000000138",
       "bot_profile": {
-        "id": "B0CBS5SQP50",
+        "id": "B0000000103",
         "deleted": false,
-        "name": "Avazal Dev",
+        "name": "Sample Bot",
         "updated": 1792790566,
-        "app_id": "A0CBL4DE4FM",
-        "user_id": "U0CBQCDCYVC",
+        "app_id": "A0000000101",
+        "user_id": "U0000000146",
         "icons": {
-          "image_36": "https://a.slack-edge.com/80588/img/plugins/app/bot_36.png",
-          "image_48": "https://a.slack-edge.com/80588/img/plugins/app/bot_48.png",
-          "image_72": "https://a.slack-edge.com/80588/img/plugins/app/service_72.png"
+          "image_36": "https://example.com/assets/helper-36.png",
+          "image_48": "https://example.com/assets/helper-48.png",
+          "image_72": "https://example.com/assets/bot-72.png"
         },
-        "team_id": "T0CB9435L4X"
+        "team_id": "T0000000138"
       },
       "metadata": {
         "event_type": "catalogue_entry",
@@ -736,42 +736,42 @@
       ]
     },
     {
-      "user": "U0CBQCDCYVC",
+      "user": "U0000000146",
       "type": "message",
-      "ts": "1792885339.168999",
-      "bot_id": "B0CBS5SQP50",
-      "app_id": "A0CBL4DE4FM",
+      "ts": "1792885339.168021",
+      "bot_id": "B0000000103",
+      "app_id": "A0000000101",
       "text": "Markdown block",
-      "team": "T0CB9435L4X",
+      "team": "T0000000138",
       "bot_profile": {
-        "id": "B0CBS5SQP50",
+        "id": "B0000000103",
         "deleted": false,
-        "name": "Avazal Dev",
+        "name": "Sample Bot",
         "updated": 1792790566,
-        "app_id": "A0CBL4DE4FM",
-        "user_id": "U0CBQCDCYVC",
+        "app_id": "A0000000101",
+        "user_id": "U0000000146",
         "icons": {
-          "image_36": "https://a.slack-edge.com/80588/img/plugins/app/bot_36.png",
-          "image_48": "https://a.slack-edge.com/80588/img/plugins/app/bot_48.png",
-          "image_72": "https://a.slack-edge.com/80588/img/plugins/app/service_72.png"
+          "image_36": "https://example.com/assets/helper-36.png",
+          "image_48": "https://example.com/assets/helper-48.png",
+          "image_72": "https://example.com/assets/bot-72.png"
         },
-        "team_id": "T0CB9435L4X"
+        "team_id": "T0000000138"
       },
       "attachments": [
         {
-          "from_url": "https://useautumn.com/",
-          "image_url": "https://useautumn.com/images/og-image.png",
+          "from_url": "https://example.com/maple/",
+          "image_url": "https://example.com/maple/images/og-image.png",
           "image_width": 1200,
           "image_height": 630,
           "image_bytes": 651326,
-          "service_icon": "https://useautumn.com/apple-touch-icon.png",
+          "service_icon": "https://example.com/maple/apple-touch-icon.png",
           "id": 1,
-          "original_url": "https://useautumn.com",
-          "fallback": "Autumn: Autumn — Billing Infrastructure for AI Startups",
-          "text": "The drop-in billing layer for AI startups. Stop rebuilding usage limits, credit systems, and subscription logic.",
-          "title": "Autumn — Billing Infrastructure for AI Startups",
-          "title_link": "https://useautumn.com/",
-          "service_name": "Autumn",
+          "original_url": "https://example.com/maple",
+          "fallback": "Maple: Maple — Sample billing dashboard",
+          "text": "A sample dashboard for viewing invoices and usage.",
+          "title": "Maple — Sample billing dashboard",
+          "title_link": "https://example.com/maple/",
+          "service_name": "Maple",
           "media_type": "external_link"
         }
       ],
@@ -834,7 +834,7 @@
                 },
                 {
                   "type": "link",
-                  "url": "https://useautumn.com",
+                  "url": "https://example.com/maple",
                   "text": "link"
                 },
                 {
@@ -952,42 +952,42 @@
       ]
     },
     {
-      "user": "U0CBQCDCYVC",
+      "user": "U0000000146",
       "type": "message",
-      "ts": "1792885339.019179",
-      "bot_id": "B0CBS5SQP50",
-      "app_id": "A0CBL4DE4FM",
+      "ts": "1792885339.019020",
+      "bot_id": "B0000000103",
+      "app_id": "A0000000101",
       "text": "Rich text block",
-      "team": "T0CB9435L4X",
+      "team": "T0000000138",
       "bot_profile": {
-        "id": "B0CBS5SQP50",
+        "id": "B0000000103",
         "deleted": false,
-        "name": "Avazal Dev",
+        "name": "Sample Bot",
         "updated": 1792790566,
-        "app_id": "A0CBL4DE4FM",
-        "user_id": "U0CBQCDCYVC",
+        "app_id": "A0000000101",
+        "user_id": "U0000000146",
         "icons": {
-          "image_36": "https://a.slack-edge.com/80588/img/plugins/app/bot_36.png",
-          "image_48": "https://a.slack-edge.com/80588/img/plugins/app/bot_48.png",
-          "image_72": "https://a.slack-edge.com/80588/img/plugins/app/service_72.png"
+          "image_36": "https://example.com/assets/helper-36.png",
+          "image_48": "https://example.com/assets/helper-48.png",
+          "image_72": "https://example.com/assets/bot-72.png"
         },
-        "team_id": "T0CB9435L4X"
+        "team_id": "T0000000138"
       },
       "attachments": [
         {
-          "from_url": "https://useautumn.com/",
-          "image_url": "https://useautumn.com/images/og-image.png",
+          "from_url": "https://example.com/maple/",
+          "image_url": "https://example.com/maple/images/og-image.png",
           "image_width": 1200,
           "image_height": 630,
           "image_bytes": 651326,
-          "service_icon": "https://useautumn.com/apple-touch-icon.png",
+          "service_icon": "https://example.com/maple/apple-touch-icon.png",
           "id": 1,
-          "original_url": "https://useautumn.com",
-          "fallback": "Autumn: Autumn — Billing Infrastructure for AI Startups",
-          "text": "The drop-in billing layer for AI startups. Stop rebuilding usage limits, credit systems, and subscription logic.",
-          "title": "Autumn — Billing Infrastructure for AI Startups",
-          "title_link": "https://useautumn.com/",
-          "service_name": "Autumn",
+          "original_url": "https://example.com/maple",
+          "fallback": "Maple: Maple — Sample billing dashboard",
+          "text": "A sample dashboard for viewing invoices and usage.",
+          "title": "Maple — Sample billing dashboard",
+          "title_link": "https://example.com/maple/",
+          "service_name": "Maple",
           "media_type": "external_link"
         }
       ],
@@ -1035,7 +1035,7 @@
                 },
                 {
                   "type": "link",
-                  "url": "https://useautumn.com",
+                  "url": "https://example.com/maple",
                   "text": "link"
                 },
                 {
@@ -1104,42 +1104,42 @@
       ]
     },
     {
-      "user": "U0CBQCDCYVC",
+      "user": "U0000000146",
       "type": "message",
-      "ts": "1792885338.859819",
-      "bot_id": "B0CBS5SQP50",
-      "app_id": "A0CBL4DE4FM",
+      "ts": "1792885338.859019",
+      "bot_id": "B0000000103",
+      "app_id": "A0000000101",
       "text": "Layout blocks",
-      "team": "T0CB9435L4X",
+      "team": "T0000000138",
       "bot_profile": {
-        "id": "B0CBS5SQP50",
+        "id": "B0000000103",
         "deleted": false,
-        "name": "Avazal Dev",
+        "name": "Sample Bot",
         "updated": 1792790566,
-        "app_id": "A0CBL4DE4FM",
-        "user_id": "U0CBQCDCYVC",
+        "app_id": "A0000000101",
+        "user_id": "U0000000146",
         "icons": {
-          "image_36": "https://a.slack-edge.com/80588/img/plugins/app/bot_36.png",
-          "image_48": "https://a.slack-edge.com/80588/img/plugins/app/bot_48.png",
-          "image_72": "https://a.slack-edge.com/80588/img/plugins/app/service_72.png"
+          "image_36": "https://example.com/assets/helper-36.png",
+          "image_48": "https://example.com/assets/helper-48.png",
+          "image_72": "https://example.com/assets/bot-72.png"
         },
-        "team_id": "T0CB9435L4X"
+        "team_id": "T0000000138"
       },
       "attachments": [
         {
-          "from_url": "https://useautumn.com/",
-          "image_url": "https://useautumn.com/images/og-image.png",
+          "from_url": "https://example.com/maple/",
+          "image_url": "https://example.com/maple/images/og-image.png",
           "image_width": 1200,
           "image_height": 630,
           "image_bytes": 651326,
-          "service_icon": "https://useautumn.com/apple-touch-icon.png",
+          "service_icon": "https://example.com/maple/apple-touch-icon.png",
           "id": 1,
-          "original_url": "https://useautumn.com",
-          "fallback": "Autumn: Autumn — Billing Infrastructure for AI Startups",
-          "text": "The drop-in billing layer for AI startups. Stop rebuilding usage limits, credit systems, and subscription logic.",
-          "title": "Autumn — Billing Infrastructure for AI Startups",
-          "title_link": "https://useautumn.com/",
-          "service_name": "Autumn",
+          "original_url": "https://example.com/maple",
+          "fallback": "Maple: Maple — Sample billing dashboard",
+          "text": "A sample dashboard for viewing invoices and usage.",
+          "title": "Maple — Sample billing dashboard",
+          "title_link": "https://example.com/maple/",
+          "service_name": "Maple",
           "media_type": "external_link"
         }
       ],
@@ -1164,7 +1164,7 @@
           "block_id": "q6RSp",
           "text": {
             "type": "mrkdwn",
-            "text": "Section with *bold*, _italic_, ~strike~, `code`, <https://useautumn.com|a link>, <!here>, <#C0CBZASTGE8>, <!date^1792857600^{date_short} at {time}|fallback date> and :brindle:",
+            "text": "Section with *bold*, _italic_, ~strike~, `code`, <https://example.com/maple|a link>, <!here>, <#C0000000113>, <!date^1792857600^{date_short} at {time}|fallback date> and :brindle:",
             "verbatim": false
           },
           "accessory": {
@@ -1187,7 +1187,7 @@
           "block_id": "LADo7",
           "accessory": {
             "type": "image",
-            "image_url": "https://api.slack.com/img/blocks/bkb_template_images/profile_1.png",
+            "image_url": "https://example.com/assets/profile.png",
             "alt_text": "avatar"
           },
           "fields": [
@@ -1242,7 +1242,7 @@
         {
           "type": "image",
           "block_id": "Njwqy",
-          "image_url": "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=1200",
+          "image_url": "https://example.com/assets/chart.png?w=1200",
           "alt_text": "chart",
           "title": {
             "type": "plain_text",
@@ -1261,7 +1261,7 @@
           "elements": [
             {
               "type": "image",
-              "image_url": "https://api.slack.com/img/blocks/bkb_template_images/profile_1.png",
+              "image_url": "https://example.com/assets/profile.png",
               "alt_text": "avatar"
             },
             {
@@ -1280,30 +1280,30 @@
     },
     {
       "subtype": "bot_message",
-      "text": "Resolved: server RevenueCat sync",
+      "text": "Resolved: sample catalog export",
       "username": "Lookout",
       "icons": {
         "emoji": ":rotating_light:"
       },
       "type": "message",
-      "ts": "1792885338.650299",
+      "ts": "1792885338.650018",
       "edited": {
-        "user": "B0CBS5SQP50",
-        "ts": "1792885341.000000"
+        "user": "B0000000103",
+        "ts": "1792885341.000029"
       },
-      "bot_id": "B0CBS5SQP50",
-      "app_id": "A0CBL4DE4FM",
-      "thread_ts": "1792885338.650299",
+      "bot_id": "B0000000103",
+      "app_id": "A0000000101",
+      "thread_ts": "1792885338.650018",
       "reply_count": 1,
       "reply_users_count": 1,
-      "latest_reply": "1792885341.720229",
-      "reply_users": ["U0CBQCDCYVC"],
+      "latest_reply": "1792885341.720033",
+      "reply_users": ["U0000000146"],
       "is_locked": false,
       "subscribed": false,
       "metadata": {
         "event_type": "catalogue_entry",
         "event_payload": {
-          "name": "sazabi-replica"
+          "name": "status-bot-replica"
         }
       },
       "blocks": [
@@ -1312,7 +1312,7 @@
           "block_id": "QW/RP",
           "text": {
             "type": "mrkdwn",
-            "text": "*Resolved: server RevenueCat sync: one-off plans can't be created in RevenueCat*",
+            "text": "*Resolved: sample catalog export skipped empty rows*",
             "verbatim": false
           }
         },
@@ -1337,9 +1337,9 @@
         "emoji": ":brindle:"
       },
       "type": "message",
-      "ts": "1792885328.867939",
-      "bot_id": "B0CBS5SQP50",
-      "app_id": "A0CBL4DE4FM",
+      "ts": "1792885328.867017",
+      "bot_id": "B0000000103",
+      "app_id": "A0000000101",
       "blocks": [
         {
           "type": "section",
@@ -1412,6 +1412,6 @@
   "channel_actions_ts": null,
   "channel_actions_count": 0,
   "response_metadata": {
-    "next_cursor": "bmV4dF90czoxNzkyODg1MzI4NTc0MzM5"
+    "next_cursor": "c2FtcGxlLWN1cnNvcg=="
   }
 }

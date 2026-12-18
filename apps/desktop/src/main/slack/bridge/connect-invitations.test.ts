@@ -45,7 +45,7 @@ const accepted = (status: string, reviews: unknown[] = []) => ({
   date_accepted: NOW,
   date_invalid: LATER,
   accepting_team: home,
-  accepting_user: { id: "U0ME", name: "me", real_name: "Parity Tester" },
+  accepting_user: { id: "U0ME", name: "me", real_name: "Alex Rivera" },
   reviews,
 });
 
@@ -94,7 +94,7 @@ describe("Slack Connect invitations from the session", () => {
       NOW
     );
     expect(invitation?.state).toBe("awaitingApproval");
-    expect(invitation?.acceptances[0]?.person?.name).toBe("Parity Tester");
+    expect(invitation?.acceptances[0]?.person?.name).toBe("Alex Rivera");
     expect(plain(invitation?.acceptances[0]?.reviews)).toEqual([
       { team: { ...partner }, state: "approved" },
       { team: { ...home }, state: "waiting" },
@@ -204,20 +204,20 @@ describe("Slack Connect invitations from the session", () => {
       )
     ).toEqual([
       {
-        id: "I0CHWFSK4CD",
+        id: "I0000000136",
         state: "awaitingAcceptance",
-        recipientEmail: "charlielambdev+connect@gmail.com",
+        recipientEmail: "guest@example.com",
         viaLink: false,
         postingOnly: true,
-        channel: "sbprobe-read-3656",
+        channel: "partner-workshop",
       },
       {
-        id: "I0CHLD6F8AK",
+        id: "I0000000135",
         state: "revoked",
         recipientEmail: null,
         viaLink: true,
         postingOnly: false,
-        channel: "sbprobe-read-3656",
+        channel: "partner-workshop",
       },
     ]);
   });

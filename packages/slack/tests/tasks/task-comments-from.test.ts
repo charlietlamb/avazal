@@ -9,17 +9,17 @@ const THREAD = [
     subtype: "list_record_comment",
     user: "USLACKBOT",
     text: "A comment was added",
-    ts: "1793618254.939639",
-    thread_ts: "1793618254.939639",
+    ts: "1710000000.000100",
+    thread_ts: "1710000000.000100",
     reply_count: 1,
-    slack_list: { list_id: "F0CDU18FCTF", list_record_id: "Rec0CETLVD188" },
+    slack_list: { list_id: "F0EXAMPLE090", list_record_id: "Rec0EXAMPLE032" },
   },
   {
     type: "message",
-    user: "U0CBNGCUAKY",
-    text: "Avazal comment probe",
-    ts: "1793618296.050289",
-    thread_ts: "1793618254.939639",
+    user: "U0EXAMPLE034",
+    text: "Could you add a reproduction?",
+    ts: "1710000001.000200",
+    thread_ts: "1710000000.000100",
   },
 ];
 
@@ -31,7 +31,7 @@ const comments = makeTaskComments({
 const from = (messages: readonly unknown[]) =>
   Effect.runPromise(
     Effect.either(
-      comments.taskCommentsFrom(ExternalId.make("F0CDU18FCTF"), {
+      comments.taskCommentsFrom(ExternalId.make("F0EXAMPLE090"), {
         messages,
         hasMore: false,
         nextCursor: null,
@@ -43,13 +43,13 @@ describe("taskCommentsFrom", () => {
   test("maps a thread read elsewhere without calling Slack", async () => {
     const result = await from(THREAD);
     const thread = Either.getOrThrow(result);
-    expect(thread.conversationId).toBe(ExternalId.make("C0CDU18FCTF"));
-    expect(thread.rootId).toBe(ExternalId.make("1793618254.939639"));
+    expect(thread.conversationId).toBe(ExternalId.make("C0EXAMPLE090"));
+    expect(thread.rootId).toBe(ExternalId.make("1710000000.000100"));
     expect(
       thread.changes.flatMap((change) =>
         change._tag === "MessageUpserted" ? [change.message.id] : []
       )
-    ).toEqual([ExternalId.make("1793618296.050289")]);
+    ).toEqual([ExternalId.make("1710000001.000200")]);
   });
 
   test("a page without the record's comment root is refused", async () => {
@@ -64,7 +64,7 @@ test("forwarded comment pages retain direction and cooldown metadata", async () 
     availableAt: new Date("2026-11-23T14:00:00.000Z"),
   };
   const result = await Effect.runPromise(
-    comments.taskCommentsFrom(ExternalId.make("F0CDU18FCTF"), {
+    comments.taskCommentsFrom(ExternalId.make("F0EXAMPLE090"), {
       messages: THREAD,
       hasMore: true,
       nextCursor: "comments:test",
