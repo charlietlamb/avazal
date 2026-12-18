@@ -1,27 +1,60 @@
 ---
 title: Connect an MCP client
-description: Connect to the Avazal MCP server with OAuth or a scoped API key.
+description: Connect to Avazal Workspace or Ledger over MCP with OAuth or a scoped API key.
 icon: plug
 ---
 
-Add `https://api.avazal.com/mcp` as a remote **Streamable HTTP** server in your MCP client. Choose OAuth, then sign in to Avazal and approve the organization and scopes the client needs. For example, in Claude Code:
+## Choose an endpoint
+
+| Server | Hosted URL | What it exposes |
+| --- | --- | --- |
+| Workspace | `https://api.avazal.com/workspace/mcp` | Work with messages, tasks, documents, files, calendar events, and other workspace data visible to the connected member. |
+| Ledger | `https://api.avazal.com/mcp` | Read the organization's activity log and trace work items back to evidence. Ledger uses separate credentials and scopes. |
+| Public documentation | `https://docs.avazal.com/mcp` | Search these guides and the published API reference. No sign-in is required, and the server cannot read workspace data. |
+
+Use the **Streamable HTTP** transport for these endpoints.
+
+## Connect to Workspace
+
+For a hosted Workspace, add the Workspace URL in your MCP client. For example, in Claude Code:
 
 ```bash
-claude mcp add --transport http avazal https://api.avazal.com/mcp
+claude mcp add --transport http avazal-workspace https://api.avazal.com/workspace/mcp
 ```
 
-For an unattended client that supports request headers, send an [API key](/quickstart) as `Authorization: Bearer <key>`. Give the key only the scopes the integration needs.
+For a self-hosted Workspace, replace the hosted origin with your deployment's public MCP/API origin. For example, if your deployment serves Workspace at `https://avazal.example.com`, use `https://avazal.example.com/workspace/mcp`. Sign in or create a key on that deployment, not on Avazal's hosted site. If the web app and API use different origins, use the public API origin for the MCP URL and let OAuth discovery identify the sign-in origin. Register your deployment's provider callbacks separately for the integrations you want to connect.
 
-## Tools
+### Authenticate
 
-The client discovers the tools available to its credential. Start with `events_search` to see what changed, `work_list` to find work items, or `people_find` and `timeline_get` to follow someone's recent work. Use `entities_get` to find the evidence behind an event or work item, and cite that evidence when answering.
+- **OAuth:** Connect in an OAuth-capable MCP client, sign in, select your workspace, and approve only the scopes you need. An unauthenticated request receives a `401` with a `WWW-Authenticate` challenge. The client follows that challenge to protected resource metadata, discovers the authorization server, and uses authorization code with S256 PKCE. Use the resource URL from metadata; don't substitute a hosted issuer or add a toolset query string to the OAuth resource.
+- **API key:** For unattended clients or clients without OAuth support, open **Settings → API keys** in Workspace and create a scoped key (`avz_` prefix). Configure the client to send `Authorization: Bearer <key>` on each MCP request. Keep the key in a secret manager or your client's credential store, not in prompts or source control.
 
-Each tool is an API operation named `<resource>_<verb>`, such as `events_search` for `events.search`, and is listed only when the credential holds its [scope](/api-reference/overview#scopes). A `ledger:read` credential sees only read tools. Tools that change identities or sources ask the person to confirm first. Each call is still limited by what the caller can see in Avazal.
+Check the credential or reconnect on a `401`. On a `403`, check the workspace, scope, and visibility instead of retrying the same call. Revoke a key or disconnect an OAuth client from the Workspace API key settings.
 
-## Resources
+### Workspace toolsets
 
-Tool results return entity URIs of the form `avazal://organizations/{org}/entities/{kind}/{id}`. Read one with `resources/read` to get the same entity and evidence as `entities_get`.
+- **Workflow (default):** `/workspace/mcp` groups operations by job. Start with `whoami` to check the connection. Use `search` with a `type` such as `message`, `task`, `document`, or `event`; use `read` to open a result by ID.
+- **Operations:** `/workspace/mcp?tools=operations` exposes individual operations such as `conversations_list` and `tasks_get`. Use this when you want the MCP tool names and schemas to correspond to the [Workspace API reference](https://api.avazal.com/workspace/v1/docs). On your own deployment, that reference is at `/workspace/v1/docs` on the API origin.
 
-## Documentation server
+Run `tools/list` against the endpoint with your credential to see the available tools and inputs. Both toolsets use the same scopes and visibility rules; changing toolsets does not grant access.
 
-If you only need to search the public documentation, connect to `https://docs.avazal.com/mcp` instead. That server does not require credentials and cannot read your Avazal data.
+| To read | Workspace scope |
+| --- | --- |
+| Slack chat, Gmail, and available files or email attachments | `messages:read` |
+| Tasks in Slack Lists or Linear | `tasks:read` |
+| Avazal documents and connected Slack canvases | `documents:read` |
+| Connected calendar events | `events:read` |
+| Contacts and workspace members | `people:read` |
+| Keyword search across supported content | `search:read` |
+
+Only connected, supported sources and records visible to the authorized member are available. Start with the read scopes needed for the job. Sending messages requires a separate `messages:send` scope. Confirm sends, publishes, and other externally visible changes with the user before calling those tools.
+
+### Local macOS clients
+
+If you use the Avazal macOS app, a client that supports **stdio** can run `avazal mcp` using the CLI from the desktop app. This uses the open, signed-in desktop app rather than a remote URL or a separate key. It is not required for a self-hosted server.
+
+## Connect to Ledger
+
+Add `https://api.avazal.com/mcp` for hosted Ledger. Use OAuth to sign in and approve the organization and scopes, or send a Ledger API key (`avl_` prefix) as `Authorization: Bearer <key>`. See the [Ledger quickstart](/quickstart) for keys and the [Ledger API reference](/api-reference/overview#scopes) for scopes. Workspace credentials and the Workspace toolset selector do not apply to Ledger.
+
+Start with `ledger:read`. Use `events_search` to see what changed, `work_list` to find work items, or `people_find` and `timeline_get` to follow someone's recent work. Use `entities_get` or `resources/read` with a returned `avazal://organizations/{org}/entities/{kind}/{id}` URI to retrieve evidence. Tool discovery and calls are limited by the credential's scopes and the caller's visibility.

@@ -1,6 +1,8 @@
 import { jsonRpcError } from "@avazal/agent-api/json-rpc-error";
 import { makeAgentMcpHandler } from "@avazal/agent-api/make-agent-mcp-handler";
 import type { WebHandler } from "@avazal/agent-api/web-handler";
+import type { AuthConfigShape } from "@avazal/auth/config";
+import { mcpResourceFor } from "@avazal/auth/oauth/mcp-audiences";
 import {
   API_KEY_HEADER,
   CLIENT_HEADER,
@@ -16,12 +18,15 @@ import { toolsetOf } from "./toolset-name";
 
 const decodeMe = Schema.decodeUnknownPromise(Me);
 
-const signInRequired = (request: Request) =>
+const signInRequired = (resource: string) =>
   jsonRpcError(401, -32_001, "Sign in to Avazal, or send an Avazal API key", {
-    "WWW-Authenticate": `Bearer realm="avazal", resource_metadata="${resourceMetadataUrl(publicOrigin(request))}"`,
+    "WWW-Authenticate": `Bearer realm="avazal", resource_metadata="${resourceMetadataUrl(resource)}"`,
   });
 
-export const makeMcpHandler = (publicApi: WebHandler) =>
+export const makeMcpHandler = (
+  publicApi: WebHandler,
+  config: AuthConfigShape
+) =>
   makeAgentMcpHandler({
     api: publicApi,
     credentials: {
@@ -31,7 +36,11 @@ export const makeMcpHandler = (publicApi: WebHandler) =>
     authenticate: async (rpc, request) => {
       const me = await rpc(operationPath("me.get"), {});
       if (!me.ok) {
-        return Either.left(me.status === 401 ? signInRequired(request) : me);
+        return Either.left(
+          me.status === 401
+            ? signInRequired(mcpResourceFor(config, publicOrigin(request)))
+            : me
+        );
       }
       const body = await decodeMe(await me.json());
       return Either.right({ scopes: body.key.scopes, identity: body.identity });
