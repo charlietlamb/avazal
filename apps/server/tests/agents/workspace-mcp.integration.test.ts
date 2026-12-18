@@ -2,6 +2,9 @@ import { expect } from "bun:test";
 import { uriOf } from "@avazal/agent-api/mcp-resources";
 import { SlackFake } from "@avazal/fakes/slack/slack-fake";
 import { FileNode } from "@avazal/schema/documents/documents";
+import { SITE_ORIGIN } from "@avazal/schema/public/endpoints";
+import { objectUrl } from "@avazal/schema/refs/parsers/avazal";
+import { slackFilePageUrl } from "@avazal/schema/refs/parsers/slack";
 import { it } from "@avazal/testing/effect-test";
 import { Effect, Schema } from "effect";
 import { ChatApiHarness, signedIn } from "../chat/chat-read-harness";
@@ -12,7 +15,7 @@ import {
   mintKey,
   readTool,
   toolText,
-  workspaceMcpOrigin,
+  workspaceMcpWithSite,
 } from "./workspace-mcp-client";
 
 const SCOPES = ["messages:read", "tasks:read", "documents:read"] as const;
@@ -21,6 +24,13 @@ const DOC_TITLE = "MCP fixture.md";
 const CHAT_TEXT = "MCP message in a private channel";
 const TASK_TITLE = "Verify the workspace fixture";
 const FILE_NAME = "mcp-fixture.txt";
+
+const SELF_HOSTED_SITE = "https://workspace.example.test";
+const FORWARDED_HOST = "proxy.example.test";
+const FORWARDED = {
+  "x-forwarded-host": FORWARDED_HOST,
+  "x-forwarded-proto": "https",
+};
 
 const seedSlack = Effect.gen(function* () {
   const slack = yield* SlackFake;
@@ -52,7 +62,10 @@ const seedSlack = Effect.gen(function* () {
   return {
     call,
     message: `${conversationId}@${message.ts}`,
+    messagePath: objectUrl(conversationId, message.ts, ""),
+    taskPath: objectUrl(`tsk_${list.id}.${list.itemIds[0]}`, null, ""),
     file: `${conversationId}/${file.fileId}`,
+    fileUrl: slackFilePageUrl(file.fileId),
     task: `${conversationId}/${list.id}/${list.itemIds[0]}`,
   };
 });
@@ -62,7 +75,8 @@ it.live(ChatApiHarness, 60_000)("workspace MCP API keys over HTTP", (it) => {
     "reads private Slack data and documents in both toolsets, without leaking across tenants",
     () =>
       Effect.gen(function* () {
-        const { call, message, file, task } = yield* seedSlack;
+        const { call, message, messagePath, file, fileUrl, task, taskPath } =
+          yield* seedSlack;
         const created = yield* call(
           "/v1/documents",
           json("POST", {
@@ -75,14 +89,23 @@ it.live(ChatApiHarness, 60_000)("workspace MCP API keys over HTTP", (it) => {
         expect(created.status).toBe(201);
         const { id: doc } = yield* Schema.decodeUnknown(FileNode)(created.body);
         const uri = uriOf("documents", doc);
-        const origin = yield* workspaceMcpOrigin;
+        const origin = yield* workspaceMcpWithSite(SELF_HOSTED_SITE);
+        const hostedOrigin = yield* workspaceMcpWithSite(undefined);
         const secret = yield* mintKey(call, ...SCOPES);
-        const workflow = yield* connectMcp(origin, secret);
+        const workflow = yield* connectMcp(
+          origin,
+          secret,
+          "workflow",
+          "authorization",
+          FORWARDED
+        );
+        const hosted = yield* connectMcp(hostedOrigin, secret);
         const operations = yield* connectMcp(
           origin,
           secret,
           "operations",
-          "x-api-key"
+          "x-api-key",
+          FORWARDED
         );
         const other = yield* signedIn("mcp-unrelated-tenant");
         const outsider = yield* connectMcp(
@@ -103,34 +126,66 @@ it.live(ChatApiHarness, 60_000)("workspace MCP API keys over HTTP", (it) => {
             "message",
             "messages_get",
             message,
-            { message: { markdown: CHAT_TEXT, source: "slack" } },
+            (site: string) => ({
+              message: {
+                markdown: CHAT_TEXT,
+                source: "slack",
+                url: site + messagePath,
+              },
+            }),
           ],
           [
             "task",
             "tasks_get",
             task,
-            { id: task, title: TASK_TITLE, source: "slack" },
+            (site: string) => ({
+              id: task,
+              title: TASK_TITLE,
+              source: "slack",
+              url: site + taskPath,
+            }),
           ],
           [
             "file",
             "files_get",
             file,
-            { id: file, name: FILE_NAME, source: "slack" },
+            () => ({
+              id: file,
+              name: FILE_NAME,
+              source: "slack",
+              url: fileUrl,
+            }),
           ],
           [
             "document",
             "documents_get",
             doc,
-            { id: doc, markdown: DOC_MARKDOWN },
+            (site: string) => ({
+              id: doc,
+              markdown: DOC_MARKDOWN,
+              url: objectUrl(doc, null, site),
+            }),
           ],
         ] as const;
         for (const [type, name, id, expected] of reads) {
           expect(operationTools).toContain(name);
-          const result = yield* readTool(workflow, "read", { type, id });
-          expect(result).toMatchObject(expected);
-          expect(yield* readTool(operations, name, { id })).toMatchObject(
-            expected
-          );
+          for (const [client, tool, args, site] of [
+            [workflow, "read", { type, id }, SELF_HOSTED_SITE],
+            [operations, name, { id }, SELF_HOSTED_SITE],
+            [hosted, "read", { type, id }, SITE_ORIGIN],
+          ] as const) {
+            const result = yield* toolText(client, tool, args);
+            const wire = JSON.stringify(result);
+            expect(wire.includes(secret)).toBe(false);
+            expect(wire).not.toContain(FORWARDED_HOST);
+            expect(result.isError).toBe(false);
+            expect(
+              Schema.decodeUnknownSync(Schema.parseJson())(result.text)
+            ).toMatchObject(expected(site));
+            if (result.structuredContent !== undefined) {
+              expect(result.structuredContent).toMatchObject(expected(site));
+            }
+          }
           const denied = yield* toolText(outsider, "read", { type, id });
           expect(denied.isError, type).toBe(true);
           expect(denied.text, type).toContain(
@@ -148,9 +203,12 @@ it.live(ChatApiHarness, 60_000)("workspace MCP API keys over HTTP", (it) => {
         expect(resource.contents).toContainEqual(
           expect.objectContaining({
             uri,
-            text: expect.stringContaining("MCP fixture"),
+            text: expect.stringContaining(
+              objectUrl(doc, null, SELF_HOSTED_SITE)
+            ),
           })
         );
+        expect(JSON.stringify(resource).includes(secret)).toBe(false);
         const outsiderResources = yield* Effect.promise(() =>
           outsider.listResources()
         );
