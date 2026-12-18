@@ -20,6 +20,8 @@ import { API_ORIGIN, authSession } from "../worker/worker-harness";
 
 const ISSUER = `${API_ORIGIN}/api/auth`;
 const RESOURCE = `${API_ORIGIN}${MCP_PATH}`;
+const RESOURCE_METADATA = `/.well-known/oauth-protected-resource${MCP_PATH}`;
+const OPERATIONS_PATH = `${MCP_PATH}?tools=operations`;
 const REDIRECT_URI = "http://127.0.0.1:33418/callback";
 const SECRET = "test-secret-at-least-32-characters-long";
 const REQUESTED =
@@ -83,8 +85,8 @@ const json = (body: unknown, headers: Record<string, string> = {}) => ({
   body: JSON.stringify(body),
 });
 
-const mcp = (send: Client, token: string, body: unknown) =>
-  send(MCP_PATH, json(body, { authorization: `Bearer ${token}` }));
+const mcp = (send: Client, token: string, body: unknown, path = MCP_PATH) =>
+  send(path, json(body, { authorization: `Bearer ${token}` }));
 
 const register = (send: Client) =>
   Effect.map(
@@ -292,15 +294,18 @@ it.live(ApiHarness, 120_000)("mcp oauth", (it) => {
   it.effect("an anonymous mcp request points at the resource metadata", () =>
     Effect.gen(function* () {
       const send = yield* client;
-      const denied = yield* send(
-        MCP_PATH,
-        json({ jsonrpc: "2.0", id: 1, method: "initialize" })
-      );
-
-      expect(denied.status).toBe(401);
-      expect(denied.headers.get("www-authenticate")).toBe(
-        `Bearer realm="avazal", resource_metadata="${API_ORIGIN}/.well-known/oauth-protected-resource"`
-      );
+      for (const path of [MCP_PATH, OPERATIONS_PATH]) {
+        const denied = yield* send(
+          path,
+          json({ jsonrpc: "2.0", id: 1, method: "initialize" })
+        );
+        expect(denied.status).toBe(401);
+        expect(denied.headers.get("www-authenticate")).toBe(
+          `Bearer realm="avazal", resource_metadata="${API_ORIGIN}${RESOURCE_METADATA}"`
+        );
+      }
+      const metadata = yield* send(RESOURCE_METADATA);
+      expect(metadata.body.resource).toBe(RESOURCE);
     }).pipe(Effect.scoped)
   );
 
@@ -308,10 +313,9 @@ it.live(ApiHarness, 120_000)("mcp oauth", (it) => {
     Effect.gen(function* () {
       const send = yield* client;
       const resources = yield* Effect.all(
-        [
-          "/.well-known/oauth-protected-resource",
-          "/.well-known/oauth-protected-resource/workspace/mcp",
-        ].map((path) => send(path))
+        ["/.well-known/oauth-protected-resource", RESOURCE_METADATA].map(
+          (path) => send(path)
+        )
       );
       const servers = yield* Effect.all(
         [
@@ -327,6 +331,7 @@ it.live(ApiHarness, 120_000)("mcp oauth", (it) => {
           resource: RESOURCE,
           authorization_servers: [ISSUER],
           bearer_methods_supported: ["header"],
+          resource_documentation: "https://docs.avazal.com/connect-mcp",
         });
         expect(resource.body.scopes_supported).toContain("messages:read");
       }
@@ -407,6 +412,24 @@ it.live(ApiHarness, 120_000)("mcp oauth", (it) => {
           name: "Test MCP client",
           scopes: ["messages:read", "search:read"],
         });
+
+        const initialize = yield* mcp(
+          send,
+          tokens.access_token,
+          {
+            jsonrpc: "2.0",
+            id: 1,
+            method: "initialize",
+            params: {
+              protocolVersion: "2025-11-25",
+              capabilities: {},
+              clientInfo: { name: "Test MCP client", version: "1" },
+            },
+          },
+          OPERATIONS_PATH
+        );
+        expect(initialize.status).toBe(200);
+        expect(initialize.body.result.capabilities.tools).toBeDefined();
 
         const tools = yield* mcp(send, tokens.access_token, {
           jsonrpc: "2.0",

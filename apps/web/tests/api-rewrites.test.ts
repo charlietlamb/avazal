@@ -31,6 +31,7 @@ describe("api rewrites", () => {
     "/w",
     "/workspace",
     "/workspace/",
+    "/workspace/mcp/server-card",
   ])("leaves %s on the web server", (path) => {
     expect(rewrite(path)).toBeUndefined();
   });

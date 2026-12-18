@@ -1,3 +1,4 @@
+import { AuthConfig } from "@avazal/auth/config";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import {
   API_PATH,
@@ -203,6 +204,7 @@ export const makeDashboardApp = Effect.gen(function* () {
 });
 
 export const makeApiHandler = Effect.gen(function* () {
+  const authConfig = yield* AuthConfig;
   const dashboard = yield* makeDashboardApp;
   const scope = yield* Effect.scope;
   const runtime = yield* Effect.runtime<PublicAppServices>();
@@ -216,7 +218,7 @@ export const makeApiHandler = Effect.gen(function* () {
       Effect.flatMap(([{ makePublicApp }, { makeMcpHandler }]) =>
         Effect.map(makePublicApp(dashboard.app), (publicApi) => ({
           publicApi,
-          mcp: makeMcpHandler(publicApi),
+          mcp: makeMcpHandler(publicApi, authConfig),
         }))
       ),
       Scope.extend(scope)
