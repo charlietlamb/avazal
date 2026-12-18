@@ -1,17 +1,17 @@
 {
   "message": {
     "type": "message",
-    "channel": "C0CBU6N0XKK",
+    "channel": "C0000000109",
     "channel_type": "channel",
-    "user": "U0CBQ8M13UN",
+    "user": "U0000000145",
     "ts": "1792910000.000100",
     "event_ts": "1792910000.000100",
     "text": "Morning *all*",
-    "team": "T0CB9435L4X",
+    "team": "T0000000138",
     "blocks": [
       {
         "type": "rich_text",
-        "block_id": "m0rn",
+        "block_id": "sample_block_108",
         "elements": [
           {
             "type": "rich_text_section",
@@ -26,20 +26,20 @@
   },
   "reply": {
     "type": "message",
-    "channel": "C0CBU6N0XKK",
-    "user": "U0CBQ8M13UN",
+    "channel": "C0000000109",
+    "user": "U0000000145",
     "ts": "1792910001.000200",
     "thread_ts": "1792910000.000100",
-    "parent_user_id": "U0CBQ8M13UN",
+    "parent_user_id": "U0000000145",
     "event_ts": "1792910001.000200",
     "text": "in thread"
   },
   "botMessage": {
     "type": "message",
     "subtype": "bot_message",
-    "channel": "C0CBZASTGE8",
-    "bot_id": "B0CBS5SQP50",
-    "app_id": "A0CBL4DE4FM",
+    "channel": "C0000000113",
+    "bot_id": "B0000000103",
+    "app_id": "A0000000101",
     "username": "Brindle Billing",
     "icons": { "emoji": ":brindle:" },
     "ts": "1792910002.000300",
@@ -49,8 +49,8 @@
   "meMessage": {
     "type": "message",
     "subtype": "me_message",
-    "channel": "C0CBU6N0XKK",
-    "user": "U0CBNGCUAKY",
+    "channel": "C0000000109",
+    "user": "U0000000143",
     "ts": "1792910003.000400",
     "event_ts": "1792910003.000400",
     "text": "waves"
@@ -58,8 +58,8 @@
   "threadBroadcast": {
     "type": "message",
     "subtype": "thread_broadcast",
-    "channel": "C0CBU6N0XKK",
-    "user": "U0CBNGCUAKY",
+    "channel": "C0000000109",
+    "user": "U0000000143",
     "ts": "1792910004.000500",
     "thread_ts": "1792910000.000100",
     "event_ts": "1792910004.000500",
@@ -69,15 +69,15 @@
   "fileShare": {
     "type": "message",
     "subtype": "file_share",
-    "channel": "C0CBU6N0XKK",
-    "user": "U0CBNGCUAKY",
+    "channel": "C0000000109",
+    "user": "U0000000143",
     "ts": "1792910005.000600",
     "event_ts": "1792910005.000600",
     "text": "",
     "upload": true,
     "files": [
       {
-        "id": "F0CBCONNECT",
+        "id": "F0000000120",
         "mode": "file_access",
         "file_access": "check_file_info"
       }
@@ -86,18 +86,18 @@
   "channelJoin": {
     "type": "message",
     "subtype": "channel_join",
-    "channel": "C0CBU6N0XKK",
-    "user": "U0CBM391DGD",
-    "inviter": "U0CBNGCUAKY",
+    "channel": "C0000000109",
+    "user": "U0000000142",
+    "inviter": "U0000000143",
     "ts": "1792910006.000700",
     "event_ts": "1792910006.000700",
-    "text": "<@U0CBM391DGD> has joined the channel"
+    "text": "<@U0000000142> has joined the channel"
   },
   "channelTopic": {
     "type": "message",
     "subtype": "channel_topic",
-    "channel": "C0CBU6N0XKK",
-    "user": "U0CBNGCUAKY",
+    "channel": "C0000000109",
+    "user": "U0000000143",
     "topic": "Ship it",
     "ts": "1792910007.000800",
     "event_ts": "1792910007.000800",
@@ -106,8 +106,8 @@
   "unknownSubtype": {
     "type": "message",
     "subtype": "assistant_app_thread",
-    "channel": "D0CBAPPHOME",
-    "user": "U0CBNGCUAKY",
+    "channel": "D0000000117",
+    "user": "U0000000143",
     "ts": "1792910008.000900",
     "event_ts": "1792910008.000900",
     "text": "New assistant thread"
@@ -116,19 +116,19 @@
     "type": "message",
     "subtype": "message_changed",
     "hidden": true,
-    "channel": "C0CBU6N0XKK",
+    "channel": "C0000000109",
     "ts": "1792910010.000000",
     "event_ts": "1792910010.000000",
     "message": {
       "type": "message",
-      "user": "U0CBQ8M13UN",
+      "user": "U0000000145",
       "ts": "1792910000.000100",
       "text": "Morning everyone",
-      "edited": { "user": "U0CBQ8M13UN", "ts": "1792910010.000000" }
+      "edited": { "user": "U0000000145", "ts": "1792910010.000000" }
     },
     "previous_message": {
       "type": "message",
-      "user": "U0CBQ8M13UN",
+      "user": "U0000000145",
       "ts": "1792910000.000100",
       "text": "Morning *all*"
     }
@@ -137,22 +137,22 @@
     "type": "message",
     "subtype": "message_changed",
     "hidden": true,
-    "channel": "C0CBU6N0XKK",
+    "channel": "C0000000109",
     "ts": "1792910011.000000",
     "event_ts": "1792910011.000000",
     "message": {
       "type": "message",
-      "user": "U0CBQ8M13UN",
+      "user": "U0000000145",
       "ts": "1792910000.000100",
       "text": "Morning",
-      "reactions": [{ "name": "wave", "users": ["U0CBNGCUAKY"], "count": 1 }]
+      "reactions": [{ "name": "wave", "users": ["U0000000143"], "count": 1 }]
     }
   },
   "messageDeleted": {
     "type": "message",
     "subtype": "message_deleted",
     "hidden": true,
-    "channel": "C0CBU6N0XKK",
+    "channel": "C0000000109",
     "deleted_ts": "1792910000.000100",
     "ts": "1792910012.000000",
     "event_ts": "1792910012.000000",
@@ -165,69 +165,69 @@
   "messageReplied": {
     "type": "message",
     "hidden": true,
-    "channel": "C0CBU6N0XKK",
+    "channel": "C0000000109",
     "ts": "1792910013.000000",
     "event_ts": "1792910013.000000",
     "message": {
       "type": "message",
-      "user": "U0CBQ8M13UN",
+      "user": "U0000000145",
       "ts": "1792910000.000100",
       "text": "Morning",
       "thread_ts": "1792910000.000100",
       "reply_count": 1,
-      "reply_users": ["U0CBQ8M13UN"],
+      "reply_users": ["U0000000145"],
       "reply_users_count": 1,
       "latest_reply": "1792910001.000200"
     }
   },
   "reactionAdded": {
     "type": "reaction_added",
-    "user": "U0CBNGCUAKY",
+    "user": "U0000000143",
     "reaction": "eyes",
-    "item_user": "U0CBQ8M13UN",
+    "item_user": "U0000000145",
     "item": {
       "type": "message",
-      "channel": "C0CBU6N0XKK",
+      "channel": "C0000000109",
       "ts": "1792910000.000100"
     },
     "event_ts": "1792910014.000100"
   },
   "reactionRemoved": {
     "type": "reaction_removed",
-    "user": "U0CBNGCUAKY",
+    "user": "U0000000143",
     "reaction": "eyes",
     "item": {
       "type": "message",
-      "channel": "C0CBU6N0XKK",
+      "channel": "C0000000109",
       "ts": "1792910000.000100"
     },
     "event_ts": "1792910015.000100"
   },
   "reactionOnFile": {
     "type": "reaction_added",
-    "user": "U0CBNGCUAKY",
+    "user": "U0000000143",
     "reaction": "eyes",
-    "item": { "type": "file", "file": "F0CBFILE001" },
+    "item": { "type": "file", "file": "F0000000121" },
     "event_ts": "1792910016.000100"
   },
   "pinAdded": {
     "type": "pin_added",
-    "user": "U0CBNGCUAKY",
-    "channel_id": "C0CBU6N0XKK",
+    "user": "U0000000143",
+    "channel_id": "C0000000109",
     "item": {
       "type": "message",
-      "channel": "C0CBU6N0XKK",
+      "channel": "C0000000109",
       "message": { "ts": "1792910000.000100" }
     },
     "event_ts": "1792910017.000100"
   },
   "pinRemoved": {
     "type": "pin_removed",
-    "user": "U0CBNGCUAKY",
-    "channel_id": "C0CBU6N0XKK",
+    "user": "U0000000143",
+    "channel_id": "C0000000109",
     "item": {
       "type": "message",
-      "channel": "C0CBU6N0XKK",
+      "channel": "C0000000109",
       "message": { "ts": "1792910000.000100" }
     },
     "has_pins": false,
@@ -236,10 +236,10 @@
   "channelCreated": {
     "type": "channel_created",
     "channel": {
-      "id": "C0CBNEWCHAN",
+      "id": "C0000000107",
       "name": "launch",
       "created": 1792910019,
-      "creator": "U0CBNGCUAKY",
+      "creator": "U0000000143",
       "is_channel": true
     },
     "event_ts": "1792910019.000100"
@@ -247,51 +247,51 @@
   "channelRename": {
     "type": "channel_rename",
     "channel": {
-      "id": "C0CBU6N0XKK",
-      "name": "parity-2",
+      "id": "C0000000109",
+      "name": "sample-room-2-2",
       "created": 1792800000
     },
     "event_ts": "1792910020.000100"
   },
   "channelArchive": {
     "type": "channel_archive",
-    "channel": "C0CBU6N0XKK",
-    "user": "U0CBNGCUAKY",
+    "channel": "C0000000109",
+    "user": "U0000000143",
     "event_ts": "1792910021.000100"
   },
   "channelUnarchive": {
     "type": "channel_unarchive",
-    "channel": "C0CBU6N0XKK",
-    "user": "U0CBNGCUAKY",
+    "channel": "C0000000109",
+    "user": "U0000000143",
     "event_ts": "1792910022.000100"
   },
   "channelDeleted": {
     "type": "channel_deleted",
-    "channel": "C0CBU6N0XKK",
+    "channel": "C0000000109",
     "event_ts": "1792910023.000100"
   },
   "channelLeft": {
     "type": "channel_left",
-    "channel": "C0CBU6N0XKK",
-    "actor_id": "U0CBNGCUAKY",
+    "channel": "C0000000109",
+    "actor_id": "U0000000143",
     "event_ts": "1792910024.000100"
   },
   "groupLeft": {
     "type": "group_left",
-    "channel": "C0CBU6V93RP",
-    "actor_id": "U0CBNGCUAKY",
+    "channel": "C0000000111",
+    "actor_id": "U0000000143",
     "event_ts": "1792910025.000100"
   },
   "channelShared": {
     "type": "channel_shared",
-    "connected_team_id": "T0CBPARTNER",
-    "channel": "C0CBU6N0XKK",
+    "connected_team_id": "T0000000140",
+    "channel": "C0000000109",
     "event_ts": "1792910026.000100"
   },
   "channelUnshared": {
     "type": "channel_unshared",
-    "previously_connected_team_id": "T0CBPARTNER",
-    "channel": "C0CBU6N0XKK",
+    "previously_connected_team_id": "T0000000140",
+    "channel": "C0000000109",
     "is_ext_shared": false,
     "event_ts": "1792910027.000100"
   },
@@ -303,23 +303,23 @@
       "date_created": 1792910000,
       "date_invalid": 1793000000,
       "recipient_email": "dana@partner.example",
-      "recipient_user_id": "U0CBPARTNER"
+      "recipient_user_id": "U0000000144"
     },
     "channel": {
-      "id": "C0CBU6N0XKK",
+      "id": "C0000000109",
       "is_private": false,
       "is_im": false,
-      "name": "parity"
+      "name": "sample-room-2"
     },
-    "teams_in_channel": [{ "id": "T0CBPARTNER", "name": "Partner" }],
-    "accepting_user": { "id": "U0CBPARTNER", "team_id": "T0CBPARTNER" },
+    "teams_in_channel": [{ "id": "T0000000140", "name": "Partner" }],
+    "accepting_user": { "id": "U0000000144", "team_id": "T0000000140" },
     "event_ts": "1792910028.000100"
   },
   "groupRename": {
     "type": "group_rename",
     "channel": {
-      "id": "C0CBU6V93RP",
-      "name": "parity-private-2",
+      "id": "C0000000111",
+      "name": "sample-room-2-private-2",
       "is_group": true,
       "created": 1792800000
     },
@@ -327,99 +327,99 @@
   },
   "groupArchive": {
     "type": "group_archive",
-    "channel": "C0CBU6V93RP",
+    "channel": "C0000000111",
     "event_ts": "1792910029.000100"
   },
   "groupUnarchive": {
     "type": "group_unarchive",
-    "channel": "C0CBU6V93RP",
+    "channel": "C0000000111",
     "event_ts": "1792910030.000100"
   },
   "groupOpen": {
     "type": "group_open",
-    "user": "U0CBNGCUAKY",
-    "channel": "C0CBQDNEGDU",
+    "user": "U0000000143",
+    "channel": "C0000000108",
     "event_ts": "1792910031.000100"
   },
   "groupClose": {
     "type": "group_close",
-    "user": "U0CBNGCUAKY",
-    "channel": "C0CBQDNEGDU",
+    "user": "U0000000143",
+    "channel": "C0000000108",
     "event_ts": "1792910032.000100"
   },
   "imCreated": {
     "type": "im_created",
-    "user": "U0CBNGCUAKY",
+    "user": "U0000000143",
     "channel": {
       "id": "D0CBNEWDM",
       "created": 1792910033,
       "is_im": true,
-      "user": "U0CBQ8M13UN"
+      "user": "U0000000145"
     },
     "event_ts": "1792910033.000100"
   },
   "imOpen": {
     "type": "im_open",
-    "user": "U0CBNGCUAKY",
+    "user": "U0000000143",
     "channel": "D0CBNEWDM",
     "event_ts": "1792910034.000100"
   },
   "imClose": {
     "type": "im_close",
-    "user": "U0CBNGCUAKY",
+    "user": "U0000000143",
     "channel": "D0CBNEWDM",
     "event_ts": "1792910035.000100"
   },
   "memberJoinedOther": {
     "type": "member_joined_channel",
-    "user": "U0CBM391DGD",
-    "channel": "C0CBU6N0XKK",
+    "user": "U0000000142",
+    "channel": "C0000000109",
     "channel_type": "C",
-    "team": "T0CB9435L4X",
-    "inviter": "U0CBNGCUAKY",
+    "team": "T0000000138",
+    "inviter": "U0000000143",
     "event_ts": "1792910036.000100"
   },
   "memberJoinedSelf": {
     "type": "member_joined_channel",
-    "user": "U0CBNGCUAKY",
-    "channel": "C0CBU6N0XKK",
+    "user": "U0000000143",
+    "channel": "C0000000109",
     "channel_type": "C",
-    "team": "T0CB9435L4X",
+    "team": "T0000000138",
     "event_ts": "1792910037.000100"
   },
   "memberLeft": {
     "type": "member_left_channel",
-    "user": "U0CBM391DGD",
-    "channel": "C0CBU6N0XKK",
+    "user": "U0000000142",
+    "channel": "C0000000109",
     "channel_type": "C",
-    "team": "T0CB9435L4X",
+    "team": "T0000000138",
     "event_ts": "1792910038.000100"
   },
   "fileShared": {
     "type": "file_shared",
-    "file_id": "F0CBFILE001",
-    "user_id": "U0CBNGCUAKY",
-    "file": { "id": "F0CBFILE001" },
-    "channel_id": "C0CBU6N0XKK",
+    "file_id": "F0000000121",
+    "user_id": "U0000000143",
+    "file": { "id": "F0000000121" },
+    "channel_id": "C0000000109",
     "event_ts": "1792910039.000100"
   },
   "fileChange": {
     "type": "file_change",
-    "file_id": "F0CBFILE001",
-    "file": { "id": "F0CBFILE001" },
+    "file_id": "F0000000121",
+    "file": { "id": "F0000000121" },
     "event_ts": "1792910040.000100"
   },
   "fileDeleted": {
     "type": "file_deleted",
-    "file_id": "F0CBFILE001",
-    "channel_ids": ["C0CBU6N0XKK"],
+    "file_id": "F0000000121",
+    "channel_ids": ["C0000000109"],
     "event_ts": "1792910041.000100"
   },
   "userChange": {
     "type": "user_change",
     "user": {
-      "id": "U0CBQ8M13UN",
-      "team_id": "T0CB9435L4X",
+      "id": "U0000000145",
+      "team_id": "T0000000138",
       "name": "maya",
       "real_name": "Maya Chen",
       "tz": "Europe/London",
@@ -428,7 +428,7 @@
         "display_name": "Maya",
         "title": "Design lead",
         "email": "maya@example.com",
-        "image_192": "https://avatars.slack-edge.com/maya_192.png",
+        "image_192": "https://example.com/assets/maya-192.png",
         "status_text": "Back Monday",
         "status_emoji": ":palm_tree:",
         "status_expiration": 0
@@ -440,7 +440,7 @@
     "type": "team_join",
     "user": {
       "id": "U0CBNEWBIE",
-      "team_id": "T0CB9435L4X",
+      "team_id": "T0000000138",
       "name": "newbie",
       "real_name": "New Person",
       "is_restricted": true,
@@ -451,8 +451,8 @@
   "userStatusChanged": {
     "type": "user_status_changed",
     "user": {
-      "id": "U0CBQ8M13UN",
-      "team_id": "T0CB9435L4X",
+      "id": "U0000000145",
+      "team_id": "T0000000138",
       "real_name": "Maya Chen",
       "profile": {
         "status_text": "In a meeting",
@@ -465,7 +465,7 @@
   "userHuddleChanged": {
     "type": "user_huddle_changed",
     "user": {
-      "id": "U0CBQ8M13UN",
+      "id": "U0000000145",
       "profile": {
         "huddle_state": "in_a_huddle",
         "huddle_state_expiration_ts": 0
@@ -475,7 +475,7 @@
   },
   "dndUpdatedUser": {
     "type": "dnd_updated_user",
-    "user": "U0CBQ8M13UN",
+    "user": "U0000000145",
     "dnd_status": {
       "dnd_enabled": true,
       "next_dnd_start_ts": 1792900000,
@@ -485,7 +485,7 @@
   },
   "dndUpdatedSnoozed": {
     "type": "dnd_updated",
-    "user": "U0CBNGCUAKY",
+    "user": "U0000000143",
     "dnd_status": {
       "dnd_enabled": true,
       "next_dnd_start_ts": 1792950000,
@@ -497,7 +497,7 @@
   },
   "dndOff": {
     "type": "dnd_updated_user",
-    "user": "U0CBQ8M13UN",
+    "user": "U0000000145",
     "dnd_status": {
       "dnd_enabled": false,
       "next_dnd_start_ts": 1,
@@ -509,7 +509,7 @@
     "type": "emoji_changed",
     "subtype": "add",
     "name": "partyparrot",
-    "value": "https://emoji.slack-edge.com/T0CB9435L4X/partyparrot/abc.gif",
+    "value": "https://emoji.slack-edge.com/T0000000138/partyparrot/abc.gif",
     "event_ts": "1792910049.000100"
   },
   "emojiAlias": {
@@ -530,12 +530,12 @@
     "subtype": "rename",
     "old_name": "autumn",
     "new_name": "autumn-leaf",
-    "value": "https://emoji.slack-edge.com/T0CB9435L4X/autumn-leaf/def.png",
+    "value": "https://emoji.slack-edge.com/T0000000138/autumn-leaf/def.png",
     "event_ts": "1792910052.000100"
   },
   "tokensRevoked": {
     "type": "tokens_revoked",
-    "tokens": { "oauth": ["U0CBNGCUAKY"], "bot": [] },
+    "tokens": { "oauth": ["U0000000143"], "bot": [] },
     "event_ts": "1792910053.000100"
   },
   "appUninstalled": {
@@ -544,13 +544,13 @@
   },
   "teamRename": {
     "type": "team_rename",
-    "name": "Avazal HQ",
+    "name": "Example HQ",
     "event_ts": "1792910055.000100"
   },
   "teamDomainChange": {
     "type": "team_domain_change",
-    "url": "https://avazalhq.slack.com",
-    "domain": "avazalhq",
+    "url": "https://example-hq.slack.com",
+    "domain": "example-hq",
     "event_ts": "1792910056.000100"
   },
   "unknownType": {
@@ -560,18 +560,18 @@
   },
   "malformedMessage": {
     "type": "message",
-    "channel": "C0CBU6N0XKK",
+    "channel": "C0000000109",
     "text": "no ts here"
   },
   "malformedReaction": {
     "type": "reaction_added",
-    "user": "U0CBNGCUAKY",
+    "user": "U0000000143",
     "item": { "type": "message" }
   },
   "malformedDeleted": {
     "type": "message",
     "subtype": "message_deleted",
-    "channel": "C0CBU6N0XKK",
+    "channel": "C0000000109",
     "event_ts": "not-a-ts"
   }
 }

@@ -17,13 +17,13 @@ const partner = {
 const dana = {
   id: ExternalId.make("U2"),
   name: "Dana Reyes",
-  email: "dana@partner.co",
+  email: "dana@example.com",
   avatarUrl: null,
 };
 const parity = {
   id: ExternalId.make("U1"),
   name: "Parity Tester",
-  email: "charlielambdev@gmail.com",
+  email: "parity@example.com",
   avatarUrl: null,
 };
 
@@ -71,7 +71,7 @@ const INVITATIONS: readonly ConnectInvitation[] = [
   }),
   invitation({
     id: ExternalId.make("I2"),
-    recipientEmail: "sam@partner.co",
+    recipientEmail: "reviewer@example.com",
   }),
   invitation({
     id: ExternalId.make("I3"),
@@ -94,7 +94,7 @@ const INVITATIONS: readonly ConnectInvitation[] = [
   }),
   invitation({
     id: ExternalId.make("I4"),
-    channel: { id: ExternalId.make("C2"), name: "sbprobe-read-3656" },
+    channel: { id: ExternalId.make("C2"), name: "partner-review" },
     state: "revoked",
     viaLink: true,
     postingOnly: false,

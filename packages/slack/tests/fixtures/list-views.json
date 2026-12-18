@@ -1,9 +1,9 @@
 {
   "bugTracker": {
-    "default_view": "View0CDU1A8KD3",
+    "default_view": "View0EXAMPLE036",
     "views": [
       {
-        "id": "View0CDHU5PNTZ",
+        "id": "View0EXAMPLE035",
         "name": "Record",
         "type": "record",
         "position": "1728323170",
@@ -11,50 +11,50 @@
           {
             "visible": true,
             "key": "name",
-            "id": "Col0CE16W58F3",
+            "id": "Col0EXAMPLE011",
             "position": "5000000000"
           },
           {
             "visible": false,
-            "key": "Col07QKE8AVP0",
-            "id": "Col0CE30ZQHB6",
+            "key": "Col0EXAMPLE001",
+            "id": "Col0EXAMPLE012",
             "position": "5000000001"
           },
           {
             "visible": false,
-            "key": "Col07QP76TBQD",
-            "id": "Col0CETLVC9GQ",
+            "key": "Col0EXAMPLE003",
+            "id": "Col0EXAMPLE015",
             "position": "5000000002"
           },
           {
             "visible": false,
-            "key": "Col07R4P97PPB",
-            "id": "Col0CDT3507SP",
+            "key": "Col0EXAMPLE006",
+            "id": "Col0EXAMPLE008",
             "position": "5000000003"
           },
           {
             "visible": false,
-            "key": "Col07QKEDLLAJ",
-            "id": "Col0CDXAXJHQE",
+            "key": "Col0EXAMPLE002",
+            "id": "Col0EXAMPLE010",
             "position": "5000000004"
           },
           {
             "visible": false,
-            "key": "Col07QP7C0V45",
-            "id": "Col0CDU1A8R9T",
+            "key": "Col0EXAMPLE004",
+            "id": "Col0EXAMPLE009",
             "position": "5000000005"
           },
           {
             "visible": false,
-            "key": "Col07QP7FEP4M",
-            "id": "Col0CDHU5Q0S3",
+            "key": "Col0EXAMPLE005",
+            "id": "Col0EXAMPLE007",
             "position": "5000000006"
           }
         ],
         "is_all_items_view": false
       },
       {
-        "id": "View0CETLVC36C",
+        "id": "View0EXAMPLE040",
         "name": "All items",
         "type": "table",
         "position": "1728323171",
@@ -62,43 +62,43 @@
           {
             "visible": true,
             "key": "name",
-            "id": "Col0CE16W58F3",
+            "id": "Col0EXAMPLE011",
             "position": "5000000000"
           },
           {
             "visible": true,
-            "key": "Col07QKE8AVP0",
-            "id": "Col0CE30ZQHB6",
+            "key": "Col0EXAMPLE001",
+            "id": "Col0EXAMPLE012",
             "position": "5000000001"
           },
           {
             "visible": true,
-            "key": "Col07QP76TBQD",
-            "id": "Col0CETLVC9GQ",
+            "key": "Col0EXAMPLE003",
+            "id": "Col0EXAMPLE015",
             "position": "5000000002"
           },
           {
             "visible": true,
-            "key": "Col07R4P97PPB",
-            "id": "Col0CDT3507SP",
+            "key": "Col0EXAMPLE006",
+            "id": "Col0EXAMPLE008",
             "position": "5000000003"
           },
           {
             "visible": true,
-            "key": "Col07QKEDLLAJ",
-            "id": "Col0CDXAXJHQE",
+            "key": "Col0EXAMPLE002",
+            "id": "Col0EXAMPLE010",
             "position": "5000000004"
           },
           {
             "visible": true,
-            "key": "Col07QP7C0V45",
-            "id": "Col0CDU1A8R9T",
+            "key": "Col0EXAMPLE004",
+            "id": "Col0EXAMPLE009",
             "position": "5000000005"
           },
           {
             "visible": true,
-            "key": "Col07QP7FEP4M",
-            "id": "Col0CDHU5Q0S3",
+            "key": "Col0EXAMPLE005",
+            "id": "Col0EXAMPLE007",
             "position": "5000000006"
           }
         ],
@@ -107,7 +107,7 @@
         "show_completed_items": true
       },
       {
-        "id": "View0CDU1A8KD3",
+        "id": "View0EXAMPLE036",
         "name": "By status",
         "type": "board",
         "position": "1728323458",
@@ -115,54 +115,54 @@
           {
             "visible": true,
             "key": "name",
-            "id": "Col0CE16W58F3",
+            "id": "Col0EXAMPLE011",
             "position": "5000000000"
           },
           {
             "visible": true,
-            "key": "Col07QKE8AVP0",
-            "id": "Col0CE30ZQHB6",
+            "key": "Col0EXAMPLE001",
+            "id": "Col0EXAMPLE012",
             "position": "5000000001"
           },
           {
             "visible": true,
-            "key": "Col07QP76TBQD",
-            "id": "Col0CETLVC9GQ",
+            "key": "Col0EXAMPLE003",
+            "id": "Col0EXAMPLE015",
             "position": "5000000002"
           },
           {
             "visible": true,
-            "key": "Col07R4P97PPB",
-            "id": "Col0CDT3507SP",
+            "key": "Col0EXAMPLE006",
+            "id": "Col0EXAMPLE008",
             "position": "5000000003"
           },
           {
             "visible": true,
-            "key": "Col07QKEDLLAJ",
-            "id": "Col0CDXAXJHQE",
+            "key": "Col0EXAMPLE002",
+            "id": "Col0EXAMPLE010",
             "position": "5000000004"
           },
           {
             "visible": true,
-            "key": "Col07QP7C0V45",
-            "id": "Col0CDU1A8R9T",
+            "key": "Col0EXAMPLE004",
+            "id": "Col0EXAMPLE009",
             "position": "5000000005"
           },
           {
             "visible": true,
-            "key": "Col07QP7FEP4M",
-            "id": "Col0CDHU5Q0S3",
+            "key": "Col0EXAMPLE005",
+            "id": "Col0EXAMPLE007",
             "position": "5000000006"
           }
         ],
         "grouping": {
-          "group_by": "Col07QP7FEP4M",
-          "group_by_column_id": "Col0CDHU5Q0S3"
+          "group_by": "Col0EXAMPLE005",
+          "group_by_column_id": "Col0EXAMPLE007"
         },
         "is_all_items_view": false
       },
       {
-        "id": "View0CE30ZQ9SQ",
+        "id": "View0EXAMPLE038",
         "name": "Triage new bugs",
         "type": "table",
         "position": "1728323486",
@@ -170,66 +170,66 @@
           {
             "visible": true,
             "key": "name",
-            "id": "Col0CE16W58F3",
+            "id": "Col0EXAMPLE011",
             "position": "5000000000"
           },
           {
             "visible": true,
-            "key": "Col07QKE8AVP0",
-            "id": "Col0CE30ZQHB6",
+            "key": "Col0EXAMPLE001",
+            "id": "Col0EXAMPLE012",
             "position": "5000000001"
           },
           {
             "visible": true,
-            "key": "Col07QP76TBQD",
-            "id": "Col0CETLVC9GQ",
+            "key": "Col0EXAMPLE003",
+            "id": "Col0EXAMPLE015",
             "position": "5000000002"
           },
           {
             "visible": true,
-            "key": "Col07R4P97PPB",
-            "id": "Col0CDT3507SP",
+            "key": "Col0EXAMPLE006",
+            "id": "Col0EXAMPLE008",
             "position": "5000000003"
           },
           {
             "visible": true,
-            "key": "Col07QKEDLLAJ",
-            "id": "Col0CDXAXJHQE",
+            "key": "Col0EXAMPLE002",
+            "id": "Col0EXAMPLE010",
             "position": "5000000004"
           },
           {
             "visible": true,
-            "key": "Col07QP7C0V45",
-            "id": "Col0CDU1A8R9T",
+            "key": "Col0EXAMPLE004",
+            "id": "Col0EXAMPLE009",
             "position": "5000000005"
           },
           {
             "visible": true,
-            "key": "Col07QP7FEP4M",
-            "id": "Col0CDHU5Q0S3",
+            "key": "Col0EXAMPLE005",
+            "id": "Col0EXAMPLE007",
             "position": "5000000006"
           }
         ],
         "sorts": [
           {
-            "key": "Col07QKEDLLAJ",
+            "key": "Col0EXAMPLE002",
             "ascending": true,
-            "column_id": "Col0CDXAXJHQE"
+            "column_id": "Col0EXAMPLE010"
           }
         ],
         "filters": [
           {
-            "key": "Col07QP7FEP4M",
+            "key": "Col0EXAMPLE005",
             "operator": "contains",
-            "values": ["OptLKAALRN6"],
-            "column_id": "Col0CDHU5Q0S3"
+            "values": ["Opt0EXAMPLE022"],
+            "column_id": "Col0EXAMPLE007"
           }
         ],
         "is_all_items_view": false,
         "show_completed_items": false
       },
       {
-        "id": "View0CDXAXJAQ6",
+        "id": "View0EXAMPLE037",
         "name": "Assigned to me",
         "type": "table",
         "position": "1728323529",
@@ -237,53 +237,53 @@
           {
             "visible": true,
             "key": "name",
-            "id": "Col0CE16W58F3",
+            "id": "Col0EXAMPLE011",
             "position": "5000000000"
           },
           {
             "visible": true,
-            "key": "Col07QKE8AVP0",
-            "id": "Col0CE30ZQHB6",
+            "key": "Col0EXAMPLE001",
+            "id": "Col0EXAMPLE012",
             "position": "5000000001"
           },
           {
             "visible": true,
-            "key": "Col07QP76TBQD",
-            "id": "Col0CETLVC9GQ",
+            "key": "Col0EXAMPLE003",
+            "id": "Col0EXAMPLE015",
             "position": "5000000002"
           },
           {
             "visible": true,
-            "key": "Col07R4P97PPB",
-            "id": "Col0CDT3507SP",
+            "key": "Col0EXAMPLE006",
+            "id": "Col0EXAMPLE008",
             "position": "5000000003"
           },
           {
             "visible": true,
-            "key": "Col07QKEDLLAJ",
-            "id": "Col0CDXAXJHQE",
+            "key": "Col0EXAMPLE002",
+            "id": "Col0EXAMPLE010",
             "position": "5000000004"
           },
           {
             "visible": true,
-            "key": "Col07QP7C0V45",
-            "id": "Col0CDU1A8R9T",
+            "key": "Col0EXAMPLE004",
+            "id": "Col0EXAMPLE009",
             "position": "5000000005"
           },
           {
             "visible": true,
-            "key": "Col07QP7FEP4M",
-            "id": "Col0CDHU5Q0S3",
+            "key": "Col0EXAMPLE005",
+            "id": "Col0EXAMPLE007",
             "position": "5000000006"
           }
         ],
         "sorts": [],
         "filters": [
           {
-            "key": "Col07QP7C0V45",
+            "key": "Col0EXAMPLE004",
             "operator": "contains",
             "values": ["viewer"],
-            "column_id": "Col0CDU1A8R9T"
+            "column_id": "Col0EXAMPLE009"
           }
         ],
         "is_all_items_view": false,
@@ -295,7 +295,7 @@
     "default_view": "",
     "views": [
       {
-        "id": "View0CEWLG89HQ",
+        "id": "View0EXAMPLE042",
         "name": "Record",
         "type": "record",
         "position": "1731098064",
@@ -303,7 +303,7 @@
           {
             "visible": true,
             "key": "name",
-            "id": "Col0CERH6CDEZ",
+            "id": "Col0EXAMPLE014",
             "position": "5000000000"
           },
           {
@@ -326,15 +326,15 @@
           },
           {
             "visible": false,
-            "key": "Col0CEV0RBLQ6",
-            "id": "Col0CEQNB40TV",
+            "key": "Col0EXAMPLE016",
+            "id": "Col0EXAMPLE013",
             "position": "5000000004"
           }
         ],
         "is_all_items_view": false
       },
       {
-        "id": "View0CEUSW2XP0",
+        "id": "View0EXAMPLE041",
         "name": "All items",
         "type": "table",
         "position": "1731098065",
@@ -342,7 +342,7 @@
           {
             "visible": true,
             "key": "name",
-            "id": "Col0CERH6CDEZ",
+            "id": "Col0EXAMPLE014",
             "position": "5000000000",
             "width": 384,
             "should_wrap_text": false
@@ -367,8 +367,8 @@
           },
           {
             "visible": true,
-            "key": "Col0CEV0RBLQ6",
-            "id": "Col0CEQNB40TV",
+            "key": "Col0EXAMPLE016",
+            "id": "Col0EXAMPLE013",
             "position": "5000000004"
           }
         ],
@@ -377,7 +377,7 @@
         "show_completed_items": true
       },
       {
-        "id": "View0CFR7FHN2U",
+        "id": "View0EXAMPLE043",
         "name": "Incomplete items",
         "type": "table",
         "position": "1731098066",
@@ -385,7 +385,7 @@
           {
             "visible": true,
             "key": "name",
-            "id": "Col0CERH6CDEZ",
+            "id": "Col0EXAMPLE014",
             "position": "5000000000"
           },
           {
@@ -408,8 +408,8 @@
           },
           {
             "visible": true,
-            "key": "Col0CEV0RBLQ6",
-            "id": "Col0CEQNB40TV",
+            "key": "Col0EXAMPLE016",
+            "id": "Col0EXAMPLE013",
             "position": "5000000004"
           }
         ],
@@ -418,7 +418,7 @@
         "show_completed_items": false
       },
       {
-        "id": "View0CEQK1QD8B",
+        "id": "View0EXAMPLE039",
         "name": "Completed items",
         "type": "table",
         "position": "1731098067",
@@ -426,7 +426,7 @@
           {
             "visible": true,
             "key": "name",
-            "id": "Col0CERH6CDEZ",
+            "id": "Col0EXAMPLE014",
             "position": "5000000000"
           },
           {
@@ -449,8 +449,8 @@
           },
           {
             "visible": true,
-            "key": "Col0CEV0RBLQ6",
-            "id": "Col0CEQNB40TV",
+            "key": "Col0EXAMPLE016",
+            "id": "Col0EXAMPLE013",
             "position": "5000000004"
           }
         ],
@@ -462,42 +462,42 @@
   },
   "bugTrackerRecords": [
     {
-      "id": "Rec0CETLVD188",
+      "id": "Rec0EXAMPLE032",
       "position": "1793567472",
       "view_positions": {}
     },
     {
-      "id": "Rec0CE30ZRAF6",
+      "id": "Rec0EXAMPLE031",
       "position": "1793567475",
       "view_positions": {}
     },
     {
-      "id": "Rec0CE16W5XGR",
+      "id": "Rec0EXAMPLE030",
       "position": "1793567471",
       "view_positions": {}
     },
     {
-      "id": "Rec0CDZ4FJ934",
+      "id": "Rec0EXAMPLE029",
       "position": "1793567470",
       "view_positions": {}
     },
     {
-      "id": "Rec0CDXAXKEAJ",
+      "id": "Rec0EXAMPLE028",
       "position": "1793567474",
       "view_positions": {}
     },
     {
-      "id": "Rec0CDU1A9LQM",
+      "id": "Rec0EXAMPLE027",
       "position": "1793567473",
       "view_positions": {}
     }
   ],
   "bugTrackerItemIds": [
-    "Rec0CETLVD188",
-    "Rec0CE30ZRAF6",
-    "Rec0CE16W5XGR",
-    "Rec0CDZ4FJ934",
-    "Rec0CDXAXKEAJ",
-    "Rec0CDU1A9LQM"
+    "Rec0EXAMPLE032",
+    "Rec0EXAMPLE031",
+    "Rec0EXAMPLE030",
+    "Rec0EXAMPLE029",
+    "Rec0EXAMPLE028",
+    "Rec0EXAMPLE027"
   ]
 }

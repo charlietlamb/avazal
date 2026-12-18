@@ -11,15 +11,15 @@ You design for Avazal. Every design must look like it already shipped: same them
 
 Apply all of these before you draw or build anything:
 
-- `design-system` (`.agents/skills/design-system/SKILL.md`), the Paper file "Avazal · Design system" (https://app.paper.design/file/01M8Y6WE0N3MNN2YDVSE67X1FN) it links, and the shipped tokens in `packages/ui/src/styles/theme.css`: tokens, type, spacing, radii, component rules and the hard rules (no helper text, no off-system colour).
+- `design-system` (`.agents/skills/design-system/SKILL.md`), the canonical Paper boards when available, and the shipped tokens in `packages/ui/src/styles/theme.css`: tokens, type, spacing, radii, component rules and the hard rules (no helper text, no off-system colour).
 - `charlie` (`.agents/skills/charlie/SKILL.md`): frontend standards for anything that becomes code.
 - `references` (`.claude/skills/references/SKILL.md`): study how Attio, Linear, Codex, Cursor, Cognition and Mintlify handle the pattern on Mobbin before designing it.
 - `animations` (`.claude/skills/animations/SKILL.md`) and [emilkowalski/skills](https://github.com/emilkowalski/skills): for any motion, transition, gesture or hover state.
 
 ## Mockups
 
-- Always do mockups in Paper, inside the `charlie` folder. Never mock up in code, HTML or images first.
-- Update the Paper board before the code.
+- Do mockups in Paper in the project’s configured folder when you have access. Otherwise use the shipped components and tokens as the design reference.
+- When using Paper, update the board before the code.
 
 ## Colour
 

@@ -19,7 +19,7 @@ const reply = (
   attachments: readonly unknown[] = []
 ): VendorReply => ({ author, content, attachments });
 
-const SESSION = "12d32a4bffef408092f178dae82f3a1f";
+const SESSION = "0123456789abcdef0123456789abcdef";
 const DEVIN_URL = `https://app.devin.ai/sessions/${SESSION}?ts=1794581321365&event=AaHVYdaVcjC6AqUT`;
 
 const devinReply: RichText = {
@@ -85,8 +85,8 @@ describe("vendorSessionIn", () => {
   test.each([
     [
       "capy",
-      "https://capy.ai/thread/jam_01M7BFNT8TGF76DFF3N468YMWR",
-      "jam_01M7BFNT8TGF76DFF3N468YMWR",
+      "https://capy.ai/thread/jam_01AAAAAAAAAAAAAAAAAAAAAAAA",
+      "jam_01AAAAAAAAAAAAAAAAAAAAAAAA",
       false,
     ],
     [
@@ -109,14 +109,14 @@ describe("vendorSessionIn", () => {
     ],
     [
       "codex",
-      "https://chatgpt.com/codex/tasks/task_e_6830bb2bd5c48191",
-      "task_e_6830bb2bd5c48191",
+      "https://chatgpt.com/codex/tasks/task_e_0123456789abcdef",
+      "task_e_0123456789abcdef",
       true,
     ],
     [
       "codex",
-      "https://chatgpt.com/codex/cloud/tasks/task_e_6830bb2bd5c48191?tab=diff",
-      "task_e_6830bb2bd5c48191",
+      "https://chatgpt.com/codex/cloud/tasks/task_e_0123456789abcdef?tab=diff",
+      "task_e_0123456789abcdef",
       true,
     ],
   ] as const)("reads a %s link from the reply text", (harness, url, sessionId, mirror) => {

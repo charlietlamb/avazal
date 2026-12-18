@@ -8,12 +8,12 @@ const remote = canvasExport(live.markdown)?.markdown ?? "";
 const html = live.html;
 
 const id = (suffix: string) => `temp:C:bEC${suffix}`;
-const INTRO = id("3812b970647d9e17fd1110c83");
-const STEPS = id("efe1227c1b1a90f726b832956");
-const TODO_LIST = id("1e4a32ebd4723b853eb8ae351");
-const SMALL = id("d10eaea44782ede5c259b1b0f");
-const BREAKS = id("951fd9bdae115b2fc92ffdb53");
-const LAST = id("f858fcfc39abc25cd4f3e446e");
+const INTRO = id("0000000000000000000000003");
+const STEPS = id("0000000000000000000000004");
+const TODO_LIST = id("0000000000000000000000008");
+const SMALL = id("0000000000000000000000018");
+const BREAKS = id("0000000000000000000000019");
+const LAST = id("0000000000000000000000020");
 
 const edit = (from: string, to: string, source = remote) => {
   expect(source).toContain(from);
@@ -34,18 +34,18 @@ describe("canvasHtmlBlocks", () => {
       blockId?.slice(-6) ?? null,
     ]);
     expect(blocks).toEqual([
-      ["h1", "3d11df"],
-      ["p", "110c83"],
-      ["h2", "832956"],
-      ["list", "cbad85"],
-      ["list", "8ae351"],
+      ["h1", "000002"],
+      ["p", "000003"],
+      ["h2", "000004"],
+      ["list", "000005"],
+      ["list", "000008"],
       ["quote", null],
       ["code", null],
       ["hr", null],
       ["table", null],
-      ["h3", "9b1b0f"],
-      ["p", "ffdb53"],
-      ["p", "3e446e"],
+      ["h3", "000018"],
+      ["p", "000019"],
+      ["p", "000020"],
     ]);
   });
 });

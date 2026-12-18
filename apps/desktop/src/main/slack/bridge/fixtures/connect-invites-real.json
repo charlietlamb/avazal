@@ -3,32 +3,32 @@
     "direction": "outgoing",
     "status": "sent",
     "invite_type": "channel",
-    "id": "I0CHWFSK4CD",
-    "date_created": 1794820925,
-    "date_invalid": 1796030525,
+    "id": "I0000000136",
+    "date_created": 1694820925,
+    "date_invalid": 1696030525,
     "inviting_team": {
-      "id": "T0CB9435L4X",
-      "name": "Avazal",
-      "domain": "avazal"
+      "id": "T0000000138",
+      "name": "Example Workspace",
+      "domain": "example"
     },
     "inviting_user": {
-      "id": "U0CBQ8M13UN",
-      "name": "charlielambdev",
+      "id": "U0000000145",
+      "name": "alex.sample",
       "profile": {
-        "real_name": "Parity Tester",
-        "display_name": "Parity Tester",
-        "email": "charlielambdev@gmail.com"
+        "real_name": "Alex Rivera",
+        "display_name": "Alex Rivera",
+        "email": "alex@example.com"
       }
     },
-    "recipient_email": "charlielambdev+connect@gmail.com",
+    "recipient_email": "guest@example.com",
     "invite": {
-      "id": "I0CHWFSK4CD",
-      "date_created": 1794820925,
-      "date_invalid": 1796030525,
+      "id": "I0000000136",
+      "date_created": 1694820925,
+      "date_invalid": 1696030525,
       "inviting_team": {
-        "id": "T0CB9435L4X",
-        "name": "Avazal",
-        "domain": "avazal"
+        "id": "T0000000138",
+        "name": "Example Workspace",
+        "domain": "example"
       }
     },
     "invite_payload": {
@@ -36,47 +36,47 @@
       "is_sponsored": false,
       "is_external_limited": true,
       "channel": {
-        "id": "C0CFUMSSMCG",
+        "id": "C0000000116",
         "is_im": false,
         "is_private": false,
-        "name": "sbprobe-read-3656"
+        "name": "partner-workshop"
       }
     },
     "channel": {
-      "id": "C0CFUMSSMCG",
-      "name": "sbprobe-read-3656"
+      "id": "C0000000116",
+      "name": "partner-workshop"
     }
   },
   {
     "direction": "outgoing",
     "status": "revoked",
     "invite_type": "channel",
-    "id": "I0CHLD6F8AK",
-    "date_created": 1794820899,
-    "date_invalid": 1794820915,
+    "id": "I0000000135",
+    "date_created": 1694820899,
+    "date_invalid": 1694820915,
     "inviting_team": {
-      "id": "T0CB9435L4X",
-      "name": "Avazal",
-      "domain": "avazal"
+      "id": "T0000000138",
+      "name": "Example Workspace",
+      "domain": "example"
     },
     "inviting_user": {
-      "id": "U0CBQ8M13UN",
-      "name": "charlielambdev",
+      "id": "U0000000145",
+      "name": "alex.sample",
       "profile": {
-        "real_name": "Parity Tester",
-        "display_name": "Parity Tester",
-        "email": "charlielambdev@gmail.com"
+        "real_name": "Alex Rivera",
+        "display_name": "Alex Rivera",
+        "email": "alex@example.com"
       }
     },
-    "link": "https://join.slack.com/share/redacted",
+    "link": "https://example.com/invitations/sample-2",
     "invite": {
-      "id": "I0CHLD6F8AK",
-      "date_created": 1794820899,
-      "date_invalid": 1794820915,
+      "id": "I0000000135",
+      "date_created": 1694820899,
+      "date_invalid": 1694820915,
       "inviting_team": {
-        "id": "T0CB9435L4X",
-        "name": "Avazal",
-        "domain": "avazal"
+        "id": "T0000000138",
+        "name": "Example Workspace",
+        "domain": "example"
       }
     },
     "invite_payload": {
@@ -84,15 +84,15 @@
       "is_sponsored": false,
       "is_external_limited": false,
       "channel": {
-        "id": "C0CFUMSSMCG",
+        "id": "C0000000116",
         "is_im": false,
         "is_private": false,
-        "name": "sbprobe-read-3656"
+        "name": "partner-workshop"
       }
     },
     "channel": {
-      "id": "C0CFUMSSMCG",
-      "name": "sbprobe-read-3656"
+      "id": "C0000000116",
+      "name": "partner-workshop"
     }
   }
 ]

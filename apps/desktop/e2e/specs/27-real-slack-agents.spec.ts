@@ -14,10 +14,9 @@ import {
   slackToken,
 } from "../real-slack/slack-state";
 
-const CHANNEL = process.env.SLACK_AGENTS_CHANNEL ?? "C0CFUMSSMCG";
-const CHANNEL_NAME =
-  process.env.SLACK_AGENTS_CHANNEL_NAME ?? "sbprobe-read-3656";
-const AGENT = process.env.SLACK_AGENT_NAME ?? "Autumn";
+const CHANNEL = process.env.SLACK_AGENTS_CHANNEL ?? "";
+const CHANNEL_NAME = process.env.SLACK_AGENTS_CHANNEL_NAME ?? "";
+const AGENT = process.env.SLACK_AGENT_NAME ?? "";
 const SHOTS = process.env.E2E_SHOT_DIR;
 const ADD_DIALOG = new RegExp(`^Add agents and apps to #${CHANNEL_NAME}`);
 const AGENT_OPTION = new RegExp(AGENT);
@@ -76,6 +75,11 @@ test("@real-slack adds an agent to a channel and removes it, like Slack's Agents
   browser,
 }) => {
   test.setTimeout(900_000);
+  if (!(CHANNEL && CHANNEL_NAME && AGENT)) {
+    throw new Error(
+      "Set SLACK_AGENTS_CHANNEL, SLACK_AGENTS_CHANNEL_NAME and SLACK_AGENT_NAME for the dedicated test workspace"
+    );
+  }
   const parity = readSlackState("SLACK_PARITY_STATE");
   const agentId = await botNamed(parity, AGENT);
   if ((await channelMembers(parity)).includes(agentId)) {

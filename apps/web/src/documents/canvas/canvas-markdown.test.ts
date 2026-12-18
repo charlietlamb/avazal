@@ -246,7 +246,7 @@ describe("real Slack canvases in the rich editor", () => {
   });
 
   test("parses column layouts, Slack images and dates into editor nodes", () => {
-    const doc = parse(real("roadmap-layout-images"));
+    const doc = parse(real("columns-and-images"));
     const opens: string[] = [];
     const images: string[] = [];
     doc.descendants((node) => {
@@ -270,7 +270,7 @@ describe("real Slack canvases in the rich editor", () => {
   });
 
   test("toggling one checklist item changes only its box", () => {
-    const markdown = real("planning-checklists");
+    const markdown = real("nested-checklists");
     const line = lineWith(markdown, "<@U0000000013> garnet rocketro");
     expect(preserved(markdown, toggleTaskWith(" garnet rocketro"))).toBe(
       markdown.replace(line, line.replace("[ ]", "[x]"))
@@ -278,7 +278,7 @@ describe("real Slack canvases in the rich editor", () => {
   });
 
   test("toggling a nested item keeps Slack's four space indent", () => {
-    const markdown = real("planning-checklists");
+    const markdown = real("nested-checklists");
     const line = lineWith(markdown, "summit beta stone");
     expect(line.startsWith("    * [ ]")).toBe(true);
     expect(preserved(markdown, toggleTaskWith("summit beta stone"))).toBe(
@@ -287,35 +287,35 @@ describe("real Slack canvases in the rich editor", () => {
   });
 
   test("editing text inside the callout keeps the date and every other byte", () => {
-    const markdown = real("spec-callout-dates");
+    const markdown = real("callout-dates-tables");
     expect(preserved(markdown, insertAt("orbitorbi beta'm", "Edited "))).toBe(
       markdown.replace("orbitorbi beta'm", "Edited orbitorbi beta'm")
     );
   });
 
   test("editing an item next to a column layout keeps the layout and image", () => {
-    const markdown = real("roadmap-layout-images");
+    const markdown = real("columns-and-images");
     expect(preserved(markdown, insertAt("forest field cedar", "new "))).toBe(
       markdown.replace("forest field cedar", "new forest field cedar")
     );
   });
 
   test("editing a table cell keeps Slack's compact table shape", () => {
-    const markdown = real("spec-callout-dates");
+    const markdown = real("callout-dates-tables");
     expect(preserved(markdown, insertAt("Velvetve: ", "New "))).toBe(
       markdown.replace("|Velvetve: ", "|New Velvetve: ")
     );
   });
 
   test("editing a list item keeps the rest of the spec", () => {
-    const markdown = real("spec-callout-dates");
+    const markdown = real("callout-dates-tables");
     expect(preserved(markdown, insertAt("Lanternla.", "x"))).toBe(
       markdown.replace("Lanternla.", "xLanternla.")
     );
   });
 
   test("appending a paragraph keeps the existing document", () => {
-    const markdown = real("notes-code-divider");
+    const markdown = real("code-divider");
     const output = preserved(markdown, (doc) => {
       const paragraph = doc.type.schema.nodes.paragraph?.create(
         null,
@@ -332,8 +332,8 @@ describe("real Slack canvases in the rich editor", () => {
     const markdown = [
       "## Agent Refactor",
       "",
-      "        * [ ] <@U0BLTEB82R4> Find all locations related to auth logic",
-      "        * [ ] <@U0BLTEB82R4> auth qa -- impersonate cleanly",
+      "        * [ ] <@U0000000141> Find all locations related to auth logic",
+      "        * [ ] <@U0000000141> auth qa -- impersonate cleanly",
       "",
       "* [x] <@U0A4D5VEARG>  Stop responding",
       "",
@@ -350,7 +350,7 @@ describe("real Slack canvases in the rich editor", () => {
       markdown.replace("Stop responding", "xStop responding")
     );
     const toggled = preserved(markdown, toggleTaskWith("auth qa"));
-    expect(toggled).toContain("[x] <@U0BLTEB82R4> auth qa");
+    expect(toggled).toContain("[x] <@U0000000141> auth qa");
     expect(toggled).toContain("* [x] <@U0A4D5VEARG>  Stop responding");
     expect(toggled).toContain("    * [ ] stays code inside a fence");
   });
