@@ -2,6 +2,7 @@ import type { ApiOperation } from "./api-operation";
 import { byName } from "./by-name";
 import { missing, unknown } from "./mcp-missing";
 import type { Toolset } from "./mcp-toolset";
+import type { ObjectSchema } from "./object-schema";
 import { toolHints } from "./risk";
 import type { Rpc } from "./rpc";
 import { textResult, toolText } from "./tool-result";
@@ -23,14 +24,26 @@ const operationResult = async (
   };
 };
 
+const mcpSchema = (schema: ObjectSchema): ObjectSchema =>
+  JSON.parse(
+    JSON.stringify(schema, (_key, value: unknown) =>
+      isObject(value) &&
+      value.$id === "/schemas/unknown" &&
+      value.title === "unknown" &&
+      Object.keys(value).length === 2
+        ? { title: value.title }
+        : value
+    )
+  );
+
 const describeOperation = (tool: ApiOperation<unknown>) => ({
   name: tool.name,
   title: tool.title,
   description: tool.description,
-  inputSchema: tool.inputSchema,
+  inputSchema: mcpSchema(tool.inputSchema),
   ...(tool.outputSchema === undefined
     ? {}
-    : { outputSchema: tool.outputSchema }),
+    : { outputSchema: mcpSchema(tool.outputSchema) }),
   annotations: { title: tool.title, ...toolHints(tool.risk, tool.askFirst) },
 });
 

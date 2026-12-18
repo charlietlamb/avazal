@@ -72,8 +72,8 @@ test("registers public read-only tools on the document and removes them on clean
   expect(await docs.execute({ topic: "mcp" })).toMatchObject({
     topic: "mcp",
     resources: [
-      { url: "https://docs.avazal.com/connect" },
-      { url: "https://docs.avazal.com/mcp-tools" },
+      { url: "https://docs.avazal.com/connect-mcp" },
+      { url: "https://docs.avazal.com/connect-mcp#workspace-toolsets" },
     ],
   });
   for (const input of [
