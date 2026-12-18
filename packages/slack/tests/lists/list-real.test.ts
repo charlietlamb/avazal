@@ -22,7 +22,7 @@ const field = (name: string) => {
   return found;
 };
 
-describe("a real Slack bug tracker list", () => {
+describe("a Slack bug tracker list fixture", () => {
   test("reads single selects, single people and system fields", () => {
     expect(field("Status").type).toMatchObject({
       _tag: "Choice",
@@ -51,11 +51,11 @@ describe("a real Slack bug tracker list", () => {
     const task = toTask(columns, first);
     const name = task.values[field("Name").id];
     expect(name?._tag === "Text" && plainText(name.rich)).toBe(
-      "App version 10.12 crashes"
+      "Preview crashes on startup"
     );
     expect(task.values[field("Status").id]).toEqual({
       _tag: "Choices",
-      ids: ["OptLKAALRN6"],
+      ids: ["Opt0EXAMPLE022"],
     });
     expect(task.values[field("Assignee").id]).toEqual({ _tag: "Empty" });
     expect(task.values[field("Date submitted").id]).toEqual({
@@ -80,7 +80,7 @@ describe("a real Slack bug tracker list", () => {
               message: [
                 {
                   value:
-                    "https://autumnpricing.slack.com/archives/C0AM2CY6BB8/p1793000000000100",
+                    "https://example-team.slack.com/archives/C0AM2CY6BB8/p1793000000000100",
                 },
                 { channel_id: "C0AM2CY6BB8", ts: "1793000000.000200" },
               ],
@@ -107,7 +107,7 @@ describe("a real Slack bug tracker list", () => {
         {
           id: "Rec1",
           fields: [
-            { column_id: "Col0CDHU5Q0S3", select: [{ unexpected: true }] },
+            { column_id: "Col0EXAMPLE007", select: [{ unexpected: true }] },
             real.items[0]?.fields[1],
           ],
         },
@@ -143,12 +143,12 @@ describe("a real Slack bug tracker list", () => {
       assignee: preview.task.values[fieldNamed("Assignee")],
     }).toEqual({
       url: recordUnfurl.original_url,
-      sourceId: "F0CDU18FCTF",
-      sourceTitle: "Bug tracker",
-      id: "Rec0CETLVD188",
-      title: "App version 10.12 crashes",
-      severity: { _tag: "Choices", ids: ["OptT6D4G0LP"] },
-      submittedBy: { _tag: "People", ids: [ExternalId.make("U0CBNGCUAKY")] },
+      sourceId: "F0EXAMPLE090",
+      sourceTitle: "Sample Workspace",
+      id: "Rec0EXAMPLE032",
+      title: "Preview crashes on startup",
+      severity: { _tag: "Choices", ids: ["Opt0EXAMPLE023"] },
+      submittedBy: { _tag: "People", ids: [ExternalId.make("U0EXAMPLE034")] },
       assignee: { _tag: "Empty" },
     });
   });
@@ -167,11 +167,11 @@ describe("a real Slack bug tracker list", () => {
     expect(
       slackCell(
         columns.find((column) => column.name === "Status"),
-        { _tag: "Choices", ids: ["OptGRXMI4IB"] }
+        { _tag: "Choices", ids: ["Opt0EXAMPLE021"] }
       )
     ).toEqual({
       _tag: "Cell",
-      cell: { column_id: "Col0CDHU5Q0S3", select: ["OptGRXMI4IB"] },
+      cell: { column_id: "Col0EXAMPLE007", select: ["Opt0EXAMPLE021"] },
     });
   });
 });

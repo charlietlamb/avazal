@@ -8,7 +8,7 @@ import devinReply from "../fixtures/devin-session-reply.json";
 
 const upsertOf = (raw: unknown) => {
   const change = messageChanges(
-    ExternalId.make("C0CBU6N0XKK"),
+    ExternalId.make("C0000000109"),
     Schema.decodeUnknownSync(SlackMessage)(raw)
   ).find((item) => item._tag === "MessageUpserted");
   if (change?._tag !== "MessageUpserted") {
@@ -22,13 +22,13 @@ test("Devin's real Slack reply maps to its session, threaded under the mention",
   expect(message.author).toMatchObject({
     _tag: "App",
     appId: "A06A3TU8H39",
-    memberId: "U0CC0KUFW3C",
+    memberId: "U0000000148",
   });
-  expect(message.thread?.rootId).toBe(ExternalId.make("1794581316.041549"));
+  expect(message.thread?.rootId).toBe(ExternalId.make("1794581316.041103"));
   expect(vendorSessionIn(message)).toMatchObject({
     harness: "devin",
     mirror: false,
-    sessionId: "12d32a4bffef408092f178dae82f3a1f",
+    sessionId: "00000000000000000000000000000042",
   });
 });
 

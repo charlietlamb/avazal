@@ -8,11 +8,11 @@ import {
 import events from "../fixtures/events.json";
 
 const id = (value: string) => ExternalId.make(value);
-const SELF = id("U0CBNGCUAKY");
-const PARITY = id("C0CBU6N0XKK");
+const SELF = id("U0000000143");
+const PARITY = id("C0000000109");
 const context: EventContext = {
   authorizedMemberIds: [SELF],
-  teamId: id("T0CB9435L4X"),
+  teamId: id("T0000000138"),
 };
 
 type EventName = keyof typeof events;
@@ -120,7 +120,7 @@ describe("message events", () => {
   });
 
   test("bot_message, me_message", () => {
-    const billing = id("C0CBZASTGE8");
+    const billing = id("C0000000113");
     expect(mapped("botMessage").changes).toEqual([
       plainUpsert(billing, "1792910002.000300", "app"),
       noReactions(billing, "1792910002.000300"),
@@ -154,8 +154,8 @@ describe("message events", () => {
     expect(mapped("fileShare").changes[0]).toEqual({
       _tag: "FileUpserted",
       file: {
-        id: id("F0CBCONNECT"),
-        name: "F0CBCONNECT",
+        id: id("F0000000120"),
+        name: "F0000000120",
         title: null,
         mimeType: null,
         fileType: null,
@@ -175,7 +175,7 @@ describe("message events", () => {
   test("join and topic subtypes", () => {
     expect(mapped("channelJoin").changes[0]).toEqual({
       ...plainUpsert(PARITY, "1792910006.000700", "system"),
-      system: { _tag: "joined", memberId: id("U0CBM391DGD"), inviterId: SELF },
+      system: { _tag: "joined", memberId: id("U0000000142"), inviterId: SELF },
     });
     expect(mapped("channelTopic").changes[0]).toEqual({
       ...plainUpsert(PARITY, "1792910007.000800", "system"),
@@ -192,7 +192,7 @@ describe("message events", () => {
 
   test("an unknown subtype becomes an unknown system message", () => {
     expect(mapped("unknownSubtype").changes[0]).toEqual({
-      ...plainUpsert(id("D0CBAPPHOME"), "1792910008.000900", "system"),
+      ...plainUpsert(id("D0000000117"), "1792910008.000900", "system"),
       system: { _tag: "unknown", subtype: "assistant_app_thread" },
     });
   });
@@ -219,13 +219,13 @@ describe("message events", () => {
       message: {
         type: "message",
         ts: "1792910000.000100",
-        bot_id: "B0CBS5SQP50",
+        bot_id: "B0000000103",
         text: "Approved",
       },
       previous_message: {
         type: "message",
         ts: "1792910000.000100",
-        bot_id: "B0CBS5SQP50",
+        bot_id: "B0000000103",
         text: "Waiting for approval",
       },
     };
@@ -239,7 +239,7 @@ describe("message events", () => {
     const message = {
       type: "message",
       ts: "1792910000.000100",
-      bot_id: "B0CBS5SQP50",
+      bot_id: "B0000000103",
       text: "See https://example.com",
     };
     const raw = {
@@ -291,7 +291,7 @@ describe("message events", () => {
           thread: {
             rootId: id("1792910000.000100"),
             replyCount: 1,
-            replyMemberIds: [id("U0CBQ8M13UN")],
+            replyMemberIds: [id("U0000000145")],
             latestReplyAt: at(1_792_910_001.0002),
             broadcast: false,
             locked: false,
@@ -397,7 +397,7 @@ describe("conversation events", () => {
         {
           _tag: "ConversationUpserted",
           conversation: {
-            externalId: id("C0CBNEWCHAN"),
+            externalId: id("C0000000107"),
             kind: "channel",
             name: "launch",
             topic: null,
@@ -410,7 +410,7 @@ describe("conversation events", () => {
             threadsRestricted: false,
             tabs: [],
             huddle: null,
-            createdBy: id("U0CBNGCUAKY"),
+            createdBy: id("U0000000143"),
             createdAt: new Date("2026-10-25T06:33:39.000Z"),
           },
         },
@@ -420,12 +420,12 @@ describe("conversation events", () => {
   });
 
   test.each([
-    ["channelRename", "C0CBU6N0XKK"],
-    ["channelArchive", "C0CBU6N0XKK"],
-    ["channelUnarchive", "C0CBU6N0XKK"],
-    ["groupRename", "C0CBU6V93RP"],
-    ["groupArchive", "C0CBU6V93RP"],
-    ["groupUnarchive", "C0CBU6V93RP"],
+    ["channelRename", "C0000000109"],
+    ["channelArchive", "C0000000109"],
+    ["channelUnarchive", "C0000000109"],
+    ["groupRename", "C0000000111"],
+    ["groupArchive", "C0000000111"],
+    ["groupUnarchive", "C0000000111"],
   ] as const)("%s refetches the conversation", (name, conversationId) => {
     expect(mapped(name)).toEqual(fetch(id(conversationId)));
   });
@@ -450,7 +450,7 @@ describe("conversation events", () => {
     "im_history_changed",
   ])("%s reconciles the conversation it names, or everything", (type) => {
     expect([
-      eventChanges({ type, channel: "C0CBU6N0XKK", event_ts: "1.0" }, context),
+      eventChanges({ type, channel: "C0000000109", event_ts: "1.0" }, context),
       eventChanges({ type, latest: "1.0", event_ts: "1.0" }, context),
     ]).toEqual([
       {
@@ -469,11 +469,11 @@ describe("conversation events", () => {
   ])("%s moves the reader's cursor forward", (type) => {
     expect([
       eventChanges(
-        { type, channel: "C0CBU6N0XKK", ts: "1700000000.000100" },
+        { type, channel: "C0000000109", ts: "1700000000.000100" },
         context
       ),
       eventChanges(
-        { type, channel: "C0CBU6N0XKK", ts: "0000000000.000000" },
+        { type, channel: "C0000000109", ts: "0000000000.000000" },
         context
       ),
     ]).toEqual([
@@ -501,7 +501,7 @@ describe("conversation events", () => {
           type: "thread_marked",
           subscription: {
             type: "thread",
-            channel: "C0CBU6N0XKK",
+            channel: "C0000000109",
             thread_ts: "1700000000.000100",
             last_read: "1700000000.000200",
             active: false,
@@ -592,14 +592,14 @@ describe("conversation events", () => {
       eventChanges(
         {
           type,
-          user: "U0CBNGCUAKY",
-          channel: "C0CBQDNEGDU",
+          user: "U0000000143",
+          channel: "C0000000108",
           event_ts: "1792910031.000100",
         },
         context
       ).changes
     ).toEqual([
-      membership("C0CBQDNEGDU", SELF, "joined", 1_792_910_031.0001, closed),
+      membership("C0000000108", SELF, "joined", 1_792_910_031.0001, closed),
     ]);
   });
 
@@ -617,20 +617,20 @@ describe("conversation events", () => {
         authorizedMemberIds: [SELF, id("U0CBOTHER")],
       }).changes
     ).toEqual([
-      membership("C0CBU6N0XKK", SELF, "left", 1_792_910_024.0001),
+      membership("C0000000109", SELF, "left", 1_792_910_024.0001),
       roster(SELF, false),
-      membership("C0CBU6N0XKK", id("U0CBOTHER"), "left", 1_792_910_024.0001),
+      membership("C0000000109", id("U0CBOTHER"), "left", 1_792_910_024.0001),
       roster(id("U0CBOTHER"), false),
     ]);
     expect(mapped("groupLeft").changes).toEqual([
-      membership("C0CBU6V93RP", SELF, "left", 1_792_910_025.0001),
-      roster(SELF, false, id("C0CBU6V93RP")),
+      membership("C0000000111", SELF, "left", 1_792_910_025.0001),
+      roster(SELF, false, id("C0000000111")),
     ]);
   });
 
   test.each([
-    ["groupOpen", "C0CBQDNEGDU", 1_792_910_031.0001, false],
-    ["groupClose", "C0CBQDNEGDU", 1_792_910_032.0001, true],
+    ["groupOpen", "C0000000108", 1_792_910_031.0001, false],
+    ["groupClose", "C0000000108", 1_792_910_032.0001, true],
     ["imOpen", "D0CBNEWDM", 1_792_910_034.0001, false],
     ["imClose", "D0CBNEWDM", 1_792_910_035.0001, true],
   ] as const)("%s sets the closed flag", (name, conversationId, seconds, closed) => {
@@ -650,7 +650,7 @@ describe("conversation events", () => {
           name: null,
           topic: null,
           purpose: null,
-          dmMemberId: id("U0CBQ8M13UN"),
+          dmMemberId: id("U0000000145"),
           shared: "none",
           archived: false,
           readOnly: false,
@@ -669,18 +669,18 @@ describe("conversation events", () => {
     expect(mapped("memberJoinedOther")).toEqual({
       changes: [
         membership(
-          "C0CBU6N0XKK",
-          id("U0CBM391DGD"),
+          "C0000000109",
+          id("U0000000142"),
           "joined",
           1_792_910_036.0001
         ),
-        roster(id("U0CBM391DGD"), true),
+        roster(id("U0000000142"), true),
       ],
       followUps: [],
     });
     expect(mapped("memberJoinedSelf")).toEqual({
       changes: [
-        membership("C0CBU6N0XKK", SELF, "joined", 1_792_910_037.0001),
+        membership("C0000000109", SELF, "joined", 1_792_910_037.0001),
         roster(SELF, true),
       ],
       followUps: [{ _tag: "FetchConversation", conversationId: PARITY }],
@@ -691,12 +691,12 @@ describe("conversation events", () => {
     expect(mapped("memberLeft")).toEqual({
       changes: [
         membership(
-          "C0CBU6N0XKK",
-          id("U0CBM391DGD"),
+          "C0000000109",
+          id("U0000000142"),
           "left",
           1_792_910_038.0001
         ),
-        roster(id("U0CBM391DGD"), false),
+        roster(id("U0000000142"), false),
       ],
       followUps: [],
     });
@@ -707,7 +707,7 @@ describe("workspace events", () => {
   test("file_shared and file_change fetch the file they name", () => {
     const fetchFile = {
       changes: [],
-      followUps: [{ _tag: "FetchFile", fileId: id("F0CBFILE001") }],
+      followUps: [{ _tag: "FetchFile", fileId: id("F0000000121") }],
     };
     expect([mapped("fileShared"), mapped("fileChange")]).toEqual([
       fetchFile,
@@ -718,7 +718,7 @@ describe("workspace events", () => {
   test("file_change names the person who edited the file", () => {
     expect(
       eventChanges(
-        { type: "file_change", file_id: "F0CBFILE003", user_id: "U0CBEDITOR" },
+        { type: "file_change", file_id: "F0000000123", user_id: "U0CBEDITOR" },
         context
       )
     ).toEqual({
@@ -726,7 +726,7 @@ describe("workspace events", () => {
       followUps: [
         {
           _tag: "FetchFile",
-          fileId: id("F0CBFILE003"),
+          fileId: id("F0000000123"),
           editorId: id("U0CBEDITOR"),
         },
       ],
@@ -738,9 +738,9 @@ describe("workspace events", () => {
     "file_created",
     "file_unshared",
   ])("%s fetches the file", (type) => {
-    expect(eventChanges({ type, file_id: "F0CBFILE002" }, context)).toEqual({
+    expect(eventChanges({ type, file_id: "F0000000122" }, context)).toEqual({
       changes: [],
-      followUps: [{ _tag: "FetchFile", fileId: id("F0CBFILE002") }],
+      followUps: [{ _tag: "FetchFile", fileId: id("F0000000122") }],
     });
   });
 
@@ -770,7 +770,7 @@ describe("workspace events", () => {
       changes: [
         {
           _tag: "FileDeleted",
-          fileId: id("F0CBFILE001"),
+          fileId: id("F0000000121"),
           deletedAt: at(1_792_910_041.0001),
         },
       ],
@@ -783,16 +783,16 @@ describe("workspace events", () => {
       {
         _tag: "MemberUpserted",
         member: {
-          externalId: id("U0CBQ8M13UN"),
-          orgExternalId: id("T0CB9435L4X"),
+          externalId: id("U0000000145"),
+          orgExternalId: id("T0000000138"),
           kind: "person",
           name: "Maya Chen",
           displayName: "Maya",
           title: "Design lead",
           email: "maya@example.com",
-          avatarUrl: "https://avatars.slack-edge.com/maya_192.png",
+          avatarUrl: "https://example.com/assets/maya-192.png",
           avatarImages: [
-            { url: "https://avatars.slack-edge.com/maya_192.png", width: 192 },
+            { url: "https://example.com/assets/maya-192.png", width: 192 },
           ],
           timeZone: "Europe/London",
           pronouns: null,
@@ -832,7 +832,7 @@ describe("workspace events", () => {
     expect(mapped("userHuddleChanged").changes).toEqual([
       {
         _tag: "PresenceSeen",
-        memberId: id("U0CBQ8M13UN"),
+        memberId: id("U0000000145"),
         inCall: true,
         at: at(1_792_910_045.0001),
       },
@@ -842,19 +842,19 @@ describe("workspace events", () => {
   test.each([
     [
       "dndUpdatedUser",
-      "U0CBQ8M13UN",
+      "U0000000145",
       1_792_910_046.0001,
       undefined,
       { start: at(1_792_900_000), end: at(1_792_920_000) },
     ],
     [
       "dndUpdatedSnoozed",
-      "U0CBNGCUAKY",
+      "U0000000143",
       1_792_910_047.0001,
       at(1_792_911_000),
       { start: at(1_792_950_000), end: at(1_792_980_000) },
     ],
-    ["dndOff", "U0CBQ8M13UN", 1_792_910_048.0001, undefined, null],
+    ["dndOff", "U0000000145", 1_792_910_048.0001, undefined, null],
   ] as const)("%s changes only the DND fields Slack supplies", (name, memberId, seconds, dndUntil, dndSchedule) => {
     expect(mapped(name).changes).toEqual([
       {
@@ -908,7 +908,7 @@ describe("workspace events", () => {
       [
         {
           name: "partyparrot",
-          url: "https://emoji.slack-edge.com/T0CB9435L4X/partyparrot/abc.gif",
+          url: "https://emoji.slack-edge.com/T0000000138/partyparrot/abc.gif",
           aliasFor: null,
         },
       ],
@@ -921,7 +921,7 @@ describe("workspace events", () => {
       [
         {
           name: "autumn-leaf",
-          url: "https://emoji.slack-edge.com/T0CB9435L4X/autumn-leaf/def.png",
+          url: "https://emoji.slack-edge.com/T0000000138/autumn-leaf/def.png",
           aliasFor: null,
         },
       ],

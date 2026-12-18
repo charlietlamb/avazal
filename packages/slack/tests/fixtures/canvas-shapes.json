@@ -6,7 +6,7 @@
   },
   {
     "name": "inline styles",
-    "markdown": "**bold** _italic_ ~~struck~~ `code` and [Avazal](https://avazal.com)",
+    "markdown": "**bold** _italic_ ~~struck~~ `code` and [Example](https://example.com)",
     "write": "ok"
   },
   {

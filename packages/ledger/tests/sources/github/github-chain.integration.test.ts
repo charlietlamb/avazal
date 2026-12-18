@@ -12,9 +12,9 @@ import opened from "./fixtures/app.pull_request.opened.json";
 import push from "./fixtures/app.push.json";
 
 const RUN = Date.now().toString(36);
-const PULL = "github:charlietlamb/avazal/pull/1371";
-const AVATAR = "https://avatars.githubusercontent.com/in/3873669?v=4";
-const MERGE_SHA = "1480b5a32b7b637ca1687ba45778c4f76ab9717e";
+const PULL = "github:example-org/sample/pull/42";
+const AVATAR = "https://avatars.githubusercontent.com/u/0?v=4";
+const MERGE_SHA = "3333333333333333333333333333333333333333";
 
 const deliveries = [
   ["pull_request", opened],
@@ -48,12 +48,12 @@ it.live(Layer.mergeAll(intakeLayer, workLayer))("github app chain", (test) => {
           detailed.events.map((event) => [String(event.type), event] as const)
         );
         expect(byType.get("github.pull_request.opened")?.data).toMatchObject({
-          number: 1371,
+          number: 42,
           base: "main",
           actorImage: AVATAR,
         });
         expect(byType.get("github.pull_request.merged")?.data).toMatchObject({
-          number: 1371,
+          number: 42,
           base: "main",
           mergeCommitSha: MERGE_SHA,
           actorImage: AVATAR,
@@ -64,7 +64,7 @@ it.live(Layer.mergeAll(intakeLayer, workLayer))("github app chain", (test) => {
           actorImage: AVATAR,
         });
         expect(String(byType.get("github.commit.pushed")?.actor)).toBe(
-          "github:bot:usehoplite[bot]"
+          "github:bot:example-ci[bot]"
         );
 
         const concise = yield* work(org, PULL);

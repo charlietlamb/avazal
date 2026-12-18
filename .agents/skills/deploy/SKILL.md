@@ -5,21 +5,15 @@ description: Deploy the Avazal server and web app to production straight from a 
 
 # Deploy
 
-Deploy from the agent's own checkout with secrets from Infisical and the AWS and Vercel APIs. Do not use GitHub Actions: never `gh workflow run deploy-server.yml` or `deploy-web.yml`, re-run a deploy job, or bump `apps/web/package.json` to trigger one. The workflows stay in the repo as a fallback only Charlie starts.
+Deploy from the agent's own checkout with secrets from Infisical and the AWS and Vercel APIs. Do not use GitHub Actions: never `gh workflow run deploy-server.yml` or `deploy-web.yml`, re-run a deploy job, or bump `apps/web/package.json` to trigger one. Leave CI deployments to the authorized release operator.
 
 Desktop releases are `/update`, not this skill.
 
 ## Before you start
 
 1. Deploy `origin/main` from a clean tree: `git fetch origin main && git switch --detach origin/main && git status --porcelain` must be empty. `infra/deploy-server.sh` tags the image with `HEAD` and refuses a dirty tree.
-2. Sign in to Infisical and check every secret exists, following [secrets](../secrets/SKILL.md). Always pass `--recursive`; deploy credentials sit in nested folders such as `/deploy`, `/aws` and `/app`.
-
-   ```sh
-   infisical secrets --env=prod --path=/ --recursive --silent | grep -E 'AWS_ACCESS_KEY_ID|AWS_SECRET_ACCESS_KEY|VERCEL_TOKEN|DATABASE_URL|LEDGER_MIGRATOR_DATABASE_URL'
-   ```
-
-   If one is missing after a recursive search of `prod`, name it and ask Charlie to add it to Infisical. Never fall back to Actions, repo secrets or another account.
-3. Inject secrets with `infisical run --env=prod --path=/ --recursive --silent -- <command>` so values never touch the shell history, a file or the chat. With a machine identity token, add `--projectId="$INFISICAL_E2E_PROJECT_ID"` (or the `workspaceId` in `.infisical.json`).
+2. Connect to the target deployment’s Infisical project using [secrets](../secrets/SKILL.md). With recursive injection, check that `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `VERCEL_TOKEN`, `DATABASE_URL` and `LEDGER_MIGRATOR_DATABASE_URL` are present without printing values. Refer any missing secret to the release operator; do not substitute credentials from another account.
+3. Inject secrets with `infisical run --env=prod --path=/ --recursive --silent -- <command>` so values never touch the shell history, a file or the chat. With a machine identity token, add `--projectId="$INFISICAL_E2E_PROJECT_ID"` for the configured project. For a user login, use a local Infisical workspace binding or pass the project explicitly.
 4. Check the AWS account before touching anything: `infisical run … -- aws sts get-caller-identity`.
 
 ## Server
@@ -35,21 +29,25 @@ It needs Docker for the `linux/amd64` build. In a cloud sandbox where `docker in
 
 ## Web
 
-Deploy the server first when the web change needs new API routes. Then build locally and upload the prebuilt output to both Vercel projects, `avazal` and `avazal-demo`:
+Deploy the server first when the web change needs new API routes. Then build locally and upload the prebuilt output to the configured Vercel projects. Set `VERCEL_SCOPE` and pass the authorized project names as arguments to this Bash snippet:
 
-```sh
-for project in avazal avazal-demo; do
+```bash
+set -euo pipefail
+: "${VERCEL_SCOPE:?Set the authorized Vercel scope}"
+: "${1:?Pass at least one authorized Vercel project}"
+for project in "$@"; do
   rm -rf .vercel
   infisical run --env=prod --path=/ --recursive --silent -- bash -c '
     set -euo pipefail
-    vercel() { npx --yes vercel@68.6.0 "$@" --token="$VERCEL_TOKEN" --scope=charlietlambs-projects; }
+    scope="$1"
+    vercel() { npx --yes vercel@68.6.0 "$@" --token="$VERCEL_TOKEN" --scope="$scope"; }
     vercel link --yes --project="$0"
     vercel pull --yes --environment=production
     NITRO_PRESET=vercel NODE_OPTIONS=--max-old-space-size=6144 vercel build --prod
     test -s .vercel/output/functions/__server.func/index.mjs
     jq -e "any(.routes[]; .src == \"/(.*)\" and .dest == \"/__server\")" .vercel/output/config.json >/dev/null
     vercel deploy --prebuilt --prod --archive=tgz
-  ' "$project"
+  ' "$project" "$VERCEL_SCOPE"
 done
 ```
 
@@ -58,8 +56,8 @@ Stop if either check fails: the build is missing the SSR function or catch-all r
 ## Verify
 
 ```sh
-curl -fsS https://api.avazal.com/healthz/deep | jq '{ok, revision, ledger: .ledger.revision}'
-curl -fsSIL -o /dev/null -w '%{http_code}\n' https://www.avazal.com
+curl -fsS "${API_ORIGIN:?Set the deployed API origin}/healthz/deep" | jq '{ok, revision, ledger: .ledger.revision}'
+curl -fsSIL -o /dev/null -w '%{http_code}\n' "${WEB_ORIGIN:?Set the deployed web origin}"
 ```
 
 `revision` and `ledger.revision` must equal the deployed commit, and web must answer 200.

@@ -8,15 +8,15 @@ data: {"type":"agent.session.turn.in_progress","event_id":"evt_04","session_id":
 
 data: {"type":"agent.session.turn.item.added","event_id":"evt_05","session_id":"sess_123","turn_id":"turn_1","item":{"id":"rs_1","type":"reasoning","status":"in_progress","summary":[],"turn_id":"turn_1"}}
 
-data: {"type":"agent.session.turn.item.added","event_id":"evt_06","session_id":"sess_123","turn_id":"turn_1","item":{"id":"cmd_1","type":"command_execution","command":"ls -la","cwd":"/workspace/avazal","duration_ms":null,"exit_code":null,"output":null,"status":"in_progress","turn_id":"turn_1"}}
+data: {"type":"agent.session.turn.item.added","event_id":"evt_06","session_id":"sess_123","turn_id":"turn_1","item":{"id":"cmd_1","type":"command_execution","command":"ls -la","cwd":"/workspace/sample-repo","duration_ms":null,"exit_code":null,"output":null,"status":"in_progress","turn_id":"turn_1"}}
 
 data: {"type":"agent.output.command_execution_output.delta","event_id":"evt_07","session_id":"sess_123","turn_id":"turn_1","item_id":"cmd_1","output_index":1,"delta":"README.md\n"}
 
-data: {"type":"agent.session.turn.item.done","event_id":"evt_08","session_id":"sess_123","turn_id":"turn_1","item":{"id":"cmd_1","type":"command_execution","command":"ls -la","cwd":"/workspace/avazal","duration_ms":41,"exit_code":0,"output":"README.md\n","status":"completed","turn_id":"turn_1"}}
+data: {"type":"agent.session.turn.item.done","event_id":"evt_08","session_id":"sess_123","turn_id":"turn_1","item":{"id":"cmd_1","type":"command_execution","command":"ls -la","cwd":"/workspace/sample-repo","duration_ms":41,"exit_code":0,"output":"README.md\n","status":"completed","turn_id":"turn_1"}}
 
-data: {"type":"agent.session.turn.item.done","event_id":"evt_09","session_id":"sess_123","turn_id":"turn_1","item":{"id":"cmd_2","type":"command_execution","command":"gh pr create --fill","cwd":"/workspace/avazal","duration_ms":900,"exit_code":0,"output":"https://github.com/acme/avazal/pull/42\n","status":"completed","turn_id":"turn_1"}}
+data: {"type":"agent.session.turn.item.done","event_id":"evt_09","session_id":"sess_123","turn_id":"turn_1","item":{"id":"cmd_2","type":"command_execution","command":"gh pr create --fill","cwd":"/workspace/sample-repo","duration_ms":900,"exit_code":0,"output":"https://github.com/example-fixture/sample-repo/pull/42\n","status":"completed","turn_id":"turn_1"}}
 
-data: {"type":"agent.session.turn.item.done","event_id":"evt_10","session_id":"sess_123","turn_id":"turn_1","item":{"id":"cmd_3","type":"command_execution","command":"bun test","cwd":"/workspace/avazal","duration_ms":12,"exit_code":1,"output":"1 fail","status":"completed","turn_id":"turn_1"}}
+data: {"type":"agent.session.turn.item.done","event_id":"evt_10","session_id":"sess_123","turn_id":"turn_1","item":{"id":"cmd_3","type":"command_execution","command":"bun test","cwd":"/workspace/sample-repo","duration_ms":12,"exit_code":1,"output":"1 fail","status":"completed","turn_id":"turn_1"}}
 
 data: {"type":"agent.session.turn.item.added","event_id":"evt_11","session_id":"sess_123","turn_id":"turn_1","item":{"id":"msg_789","type":"message","role":"assistant","phase":"final_answer","status":"in_progress","content":[],"turn_id":"turn_1"}}
 
@@ -26,7 +26,7 @@ data: {"type":"agent.session.turn.output_text.delta","event_id":"evt_13","sessio
 
 data: {"type":"agent.session.turn.output_text.done","event_id":"evt_14","session_id":"sess_123","turn_id":"turn_1","item_id":"msg_789","output_index":2,"content_index":0,"text":"Opened the PR."}
 
-data: {"type":"agent.session.turn.item.done","event_id":"evt_15","session_id":"sess_123","turn_id":"turn_1","item":{"id":"msg_789","type":"message","role":"assistant","phase":"final_answer","status":"completed","content":[{"type":"output_text","text":"Opened the PR: https://github.com/acme/avazal/pull/42"}],"turn_id":"turn_1"}}
+data: {"type":"agent.session.turn.item.done","event_id":"evt_15","session_id":"sess_123","turn_id":"turn_1","item":{"id":"msg_789","type":"message","role":"assistant","phase":"final_answer","status":"completed","content":[{"type":"output_text","text":"Opened the PR: https://github.com/example-fixture/sample-repo/pull/42"}],"turn_id":"turn_1"}}
 
 data: {"type":"agent.session.turn.completed","event_id":"evt_16","session_id":"sess_123","turn":{"id":"turn_sub","object":"agent.session.turn","status":"completed","subagent_id":"agent_sub","error":null}}
 

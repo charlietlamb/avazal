@@ -23,14 +23,14 @@ describe("slackSearchQuery", () => {
     expect(
       slackSearchQuery({
         ...base,
-        conversationId: ExternalId.make("C0CBZASTGE8"),
+        conversationId: ExternalId.make("C0000000113"),
         fromMemberId: ExternalId.make("U0PRIYA"),
         after: new Date("2026-10-01T00:00:00Z"),
         before: new Date("2026-10-25T00:00:00Z"),
         has: "link",
       })
     ).toBe(
-      "refund northwind in:<#C0CBZASTGE8> from:<@U0PRIYA> after:2026-09-30 before:2026-10-25 has:link"
+      "refund northwind in:<#C0000000113> from:<@U0PRIYA> after:2026-09-30 before:2026-10-25 has:link"
     );
   });
 
@@ -43,17 +43,17 @@ describe("searchMatch", () => {
   test("maps a match and reads the thread root from the permalink", () => {
     expect(
       searchMatch({
-        channel: { id: "C0CBZASTGE8" },
+        channel: { id: "C0000000113" },
         ts: "1792882300.000200",
         user: "U0PRIYA",
         text: "*Refund* approved",
         permalink:
-          "https://avazal.slack.com/archives/C0CBZASTGE8/p1792882300000200?thread_ts=1792882206.393000&cid=C0CBZASTGE8",
+          "https://example.slack.com/archives/C0000000113/p1792882300000200?thread_ts=1792882206.393000&cid=C0000000113",
       })
     ).toEqual({
       channelName: null,
-      url: "https://avazal.slack.com/archives/C0CBZASTGE8/p1792882300000200?thread_ts=1792882206.393000&cid=C0CBZASTGE8",
-      conversationId: ExternalId.make("C0CBZASTGE8"),
+      url: "https://example.slack.com/archives/C0000000113/p1792882300000200?thread_ts=1792882206.393000&cid=C0000000113",
+      conversationId: ExternalId.make("C0000000113"),
       messageId: ExternalId.make("1792882300.000200"),
       sentAt: new Date(1_792_882_300_000),
       authorId: ExternalId.make("U0PRIYA"),

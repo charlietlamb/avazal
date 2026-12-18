@@ -1,47 +1,47 @@
 {
-  "from_url": "https://avazal.slack.com/lists/T0CB9435L4X/F0CDU18FCTF?record_id=Rec0CETLVD188",
-  "file_id": "F0CDU18FCTF",
-  "list_record_id": "Rec0CETLVD188",
+  "from_url": "https://avazal.slack.com/lists/T0EXAMPLE033/F0EXAMPLE090?record_id=Rec0EXAMPLE032",
+  "file_id": "F0EXAMPLE090",
+  "list_record_id": "Rec0EXAMPLE032",
   "list_record": {
     "record": {
-      "record_id": "Rec0CETLVD188",
+      "record_id": "Rec0EXAMPLE032",
       "fields": [
         {
-          "key": "Col07QP7FEP4M",
-          "value": "OptLKAALRN6",
-          "select": ["OptLKAALRN6"],
-          "column_id": "Col0CDHU5Q0S3"
+          "key": "Col0EXAMPLE005",
+          "value": "Opt0EXAMPLE022",
+          "select": ["Opt0EXAMPLE022"],
+          "column_id": "Col0EXAMPLE007"
         },
         {
           "key": "name",
-          "value": "[{\"type\":\"rich_text\",\"block_id\":\"gmYq\",\"elements\":[{\"type\":\"rich_text_section\",\"elements\":[{\"type\":\"text\",\"text\":\"App version 10.12 crashes\"}]}]}]",
-          "text": "App version 10.12 crashes",
+          "value": "[{\"type\":\"rich_text\",\"block_id\":\"fixture-block-0001\",\"elements\":[{\"type\":\"rich_text_section\",\"elements\":[{\"type\":\"text\",\"text\":\"Preview crashes on startup\"}]}]}]",
+          "text": "Preview crashes on startup",
           "rich_text": [
             {
               "type": "rich_text",
-              "block_id": "gmYq",
+              "block_id": "fixture-block-0001",
               "elements": [
                 {
                   "type": "rich_text_section",
                   "elements": [
-                    { "text": "App version 10.12 crashes", "type": "text" }
+                    { "text": "Preview crashes on startup", "type": "text" }
                   ]
                 }
               ]
             }
           ],
-          "column_id": "Col0CE16W58F3"
+          "column_id": "Col0EXAMPLE011"
         },
         {
-          "key": "Col07QKE8AVP0",
-          "value": "OptT6D4G0LP",
-          "select": ["OptT6D4G0LP"],
-          "column_id": "Col0CE30ZQHB6"
+          "key": "Col0EXAMPLE001",
+          "value": "Opt0EXAMPLE023",
+          "select": ["Opt0EXAMPLE023"],
+          "column_id": "Col0EXAMPLE012"
         },
         {
-          "key": "Col07QP76TBQD",
-          "value": "[{\"type\":\"rich_text\",\"block_id\":\"x2e\",\"elements\":[{\"type\":\"rich_text_section\",\"elements\":[{\"type\":\"text\",\"text\":\"Welcome screen freezes and reboots app\"}]}]}]",
-          "text": "Welcome screen freezes and reboots app",
+          "key": "Col0EXAMPLE003",
+          "value": "[{\"type\":\"rich_text\",\"block_id\":\"x2e\",\"elements\":[{\"type\":\"rich_text_section\",\"elements\":[{\"type\":\"text\",\"text\":\"An export shows an empty first row\"}]}]}]",
+          "text": "An export shows an empty first row",
           "rich_text": [
             {
               "type": "rich_text",
@@ -51,7 +51,7 @@
                   "type": "rich_text_section",
                   "elements": [
                     {
-                      "text": "Welcome screen freezes and reboots app",
+                      "text": "An export shows an empty first row",
                       "type": "text"
                     }
                   ]
@@ -59,43 +59,43 @@
               ]
             }
           ],
-          "column_id": "Col0CETLVC9GQ"
+          "column_id": "Col0EXAMPLE015"
         },
         {
-          "key": "Col07QKEDLLAJ",
+          "key": "Col0EXAMPLE002",
           "value": 1793577470,
           "timestamp": [1793577470],
-          "column_id": "Col0CDXAXJHQE"
+          "column_id": "Col0EXAMPLE010"
         },
         {
-          "key": "Col07R4P97PPB",
-          "value": "U0CBNGCUAKY",
-          "user": ["U0CBNGCUAKY"],
-          "column_id": "Col0CDT3507SP"
+          "key": "Col0EXAMPLE006",
+          "value": "U0EXAMPLE034",
+          "user": ["U0EXAMPLE034"],
+          "column_id": "Col0EXAMPLE008"
         }
       ],
       "archived": false
     },
     "schema": [
       {
-        "id": "Col0CE16W58F3",
+        "id": "Col0EXAMPLE011",
         "name": "Name",
         "key": "name",
         "type": "text",
         "is_primary_column": true
       },
       {
-        "id": "Col0CETLVC9GQ",
+        "id": "Col0EXAMPLE015",
         "name": "Details",
-        "key": "Col07QP76TBQD",
+        "key": "Col0EXAMPLE003",
         "type": "text",
         "is_primary_column": false,
         "options": { "format": "text" }
       },
       {
-        "id": "Col0CDU1A8R9T",
+        "id": "Col0EXAMPLE009",
         "name": "Assignee",
-        "key": "Col07QP7C0V45",
+        "key": "Col0EXAMPLE004",
         "type": "user",
         "is_primary_column": false,
         "options": {
@@ -105,55 +105,55 @@
         }
       },
       {
-        "id": "Col0CDXAXJHQE",
+        "id": "Col0EXAMPLE010",
         "name": "Date submitted",
-        "key": "Col07QKEDLLAJ",
+        "key": "Col0EXAMPLE002",
         "type": "created_time",
         "is_primary_column": false
       },
       {
-        "id": "Col0CE30ZQHB6",
+        "id": "Col0EXAMPLE012",
         "name": "Severity",
-        "key": "Col07QKE8AVP0",
+        "key": "Col0EXAMPLE001",
         "type": "select",
         "is_primary_column": false,
         "options": {
           "choices": [
-            { "value": "OptT6D4G0LP", "label": "High", "color": "pink" },
-            { "value": "OptYYB79DT0", "label": "Medium", "color": "purple" },
-            { "value": "Opt1U1H8FRP", "label": "Low", "color": "gray" }
+            { "value": "Opt0EXAMPLE023", "label": "High", "color": "pink" },
+            { "value": "Opt0EXAMPLE026", "label": "Medium", "color": "purple" },
+            { "value": "Opt0EXAMPLE018", "label": "Low", "color": "gray" }
           ],
           "format": "single_select"
         }
       },
       {
-        "id": "Col0CDHU5Q0S3",
+        "id": "Col0EXAMPLE007",
         "name": "Status",
-        "key": "Col07QP7FEP4M",
+        "key": "Col0EXAMPLE005",
         "type": "select",
         "is_primary_column": false,
         "options": {
           "choices": [
-            { "value": "OptLKAALRN6", "label": "New", "color": "gray" },
-            { "value": "OptBGGH4NI6", "label": "Triaged", "color": "indigo" },
+            { "value": "Opt0EXAMPLE022", "label": "New", "color": "gray" },
+            { "value": "Opt0EXAMPLE019", "label": "Triaged", "color": "indigo" },
             {
-              "value": "OptWFPDVRZC",
+              "value": "Opt0EXAMPLE024",
               "label": "In progress",
               "color": "purple"
             },
-            { "value": "OptBIXZNMOQ", "label": "Blocked", "color": "pink" },
-            { "value": "OptGRXMI4IB", "label": "Done", "color": "green" },
-            { "value": "OptX5I78P5H", "label": "Backlog", "color": "brown" }
+            { "value": "Opt0EXAMPLE020", "label": "Blocked", "color": "pink" },
+            { "value": "Opt0EXAMPLE021", "label": "Done", "color": "green" },
+            { "value": "Opt0EXAMPLE025", "label": "Backlog", "color": "brown" }
           ],
           "format": "single_select",
-          "default_value": "OptLKAALRN6",
-          "default_value_typed": { "select": ["OptLKAALRN6"] }
+          "default_value": "Opt0EXAMPLE022",
+          "default_value_typed": { "select": ["Opt0EXAMPLE022"] }
         }
       },
       {
-        "id": "Col0CDT3507SP",
+        "id": "Col0EXAMPLE008",
         "name": "Submitted by",
-        "key": "Col07R4P97PPB",
+        "key": "Col0EXAMPLE006",
         "type": "created_by",
         "is_primary_column": false
       }
@@ -161,10 +161,10 @@
   },
   "ts": 1793577470,
   "hide_border": true,
-  "entity_id": "LR:Rec0CETLVD188",
+  "entity_id": "LR:Rec0EXAMPLE032",
   "id": 1,
-  "original_url": "https://avazal.slack.com/lists/T0CB9435L4X/F0CDU18FCTF?record_id=Rec0CETLVD188",
-  "fallback": "[{\"type\":\"rich_text\",\"block_id\":\"gmYq\",\"elements\":[{\"type\":\"rich_text_section\",\"elements\":[{\"type\":\"text\",\"text\":\"App version 10.12 crashes\"}]}]}]",
-  "title": "[{\"type\":\"rich_text\",\"block_id\":\"gmYq\",\"elements\":[{\"type\":\"rich_text_section\",\"elements\":[{\"type\":\"text\",\"text\":\"App version 10.12 crashes\"}]}]}]",
-  "author_name": "Bug tracker"
+  "original_url": "https://avazal.slack.com/lists/T0EXAMPLE033/F0EXAMPLE090?record_id=Rec0EXAMPLE032",
+  "fallback": "[{\"type\":\"rich_text\",\"block_id\":\"fixture-block-0001\",\"elements\":[{\"type\":\"rich_text_section\",\"elements\":[{\"type\":\"text\",\"text\":\"Preview crashes on startup\"}]}]}]",
+  "title": "[{\"type\":\"rich_text\",\"block_id\":\"fixture-block-0001\",\"elements\":[{\"type\":\"rich_text_section\",\"elements\":[{\"type\":\"text\",\"text\":\"Preview crashes on startup\"}]}]}]",
+  "author_name": "Sample Workspace"
 }

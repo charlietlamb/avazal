@@ -10,9 +10,9 @@ import {
 import { MessagePage } from "../../src/schemas/responses";
 import real from "../fixtures/list-record-comments.json";
 
-const LIST = ExternalId.make("F0CDU18FCTF");
-const ITEM = ExternalId.make("Rec0CETLVD188");
-const CHANNEL = ExternalId.make("C0CDU18FCTF");
+const LIST = ExternalId.make("F0EXAMPLE090");
+const ITEM = ExternalId.make("Rec0EXAMPLE032");
+const CHANNEL = ExternalId.make("C0EXAMPLE090");
 
 const changesOf = (raw: unknown) =>
   historyChanges(CHANNEL, Schema.decodeUnknownSync(MessagePage)(raw).messages);
@@ -21,19 +21,19 @@ describe("list item comments", () => {
   test("address a list item's comment thread the way Slack's client does", () => {
     expect([commentChannel(LIST), commentThread(LIST, ITEM)]).toEqual([
       CHANNEL,
-      ExternalId.make("F0CDU18FCTF-Rec0CETLVD188"),
+      ExternalId.make("F0EXAMPLE090-Rec0EXAMPLE032"),
     ]);
     expect(commentChannel(ExternalId.make("C0CBU6N0XKK"))).toBeNull();
   });
 
   test("keep the replies and drop Slack's hidden root message", () => {
     const thread = taskThreadOf(CHANNEL, changesOf(real), null);
-    expect(thread?.rootId as string | undefined).toBe("1793618254.939639");
+    expect(thread?.rootId as string | undefined).toBe("1710000000.000100");
     expect(
       thread?.changes.flatMap((change) =>
         change._tag === "MessageUpserted" ? [change.message.id] : []
       )
-    ).toEqual([ExternalId.make("1793618296.050289")]);
+    ).toEqual([ExternalId.make("1710000001.000200")]);
   });
 
   test("keep the files attached to a comment", () => {

@@ -164,18 +164,18 @@
   },
   {
     "name": "link",
-    "input": "[Avazal](https://avazal.com)",
-    "output": "[Avazal](https://avazal.com)"
+    "input": "[Example](https://example.com)",
+    "output": "[Example](https://example.com)"
   },
   {
     "name": "autolink",
-    "input": "<https://avazal.com>",
-    "output": "[https://avazal.com](https://avazal.com)"
+    "input": "<https://example.com>",
+    "output": "[https://example.com](https://example.com)"
   },
   {
     "name": "bare-url",
-    "input": "https://avazal.com",
-    "output": "https://avazal.com"
+    "input": "https://example.com",
+    "output": "https://example.com"
   },
   {
     "name": "emoji",
@@ -231,8 +231,8 @@
   },
   {
     "name": "channel-token-label",
-    "input": "See <#C024BE91L|parity> now",
-    "output": "See <#C024BE91L|parity> now"
+    "input": "See <#C024BE91L|sample-room-2> now",
+    "output": "See <#C024BE91L|sample-room-2> now"
   },
   {
     "name": "here",
@@ -256,8 +256,8 @@
   },
   {
     "name": "date-link",
-    "input": "Due <!date^1792922400^{date_short}^https://avazal.com|26 Oct>",
-    "output": "Due <!date^1792922400^{date_short}^https://avazal.com|26 Oct>"
+    "input": "Due <!date^1792922400^{date_short}^https://example.com|26 Oct>",
+    "output": "Due <!date^1792922400^{date_short}^https://example.com|26 Oct>"
   },
   {
     "name": "callout",
@@ -424,13 +424,13 @@
   },
   {
     "name": "autolink-email",
-    "input": "<team@avazal.com>",
-    "output": "[team@avazal.com](mailto:team@avazal.com)"
+    "input": "<team@example.com>",
+    "output": "[team@example.com](mailto:team@example.com)"
   },
   {
     "name": "image",
-    "input": "![logo](https://a.slack-edge.com/80588/img/slack_logo_240.png)",
-    "output": "[](https://a.slack-edge.com/80588/img/slack_logo_240.png)"
+    "input": "![logo](https://example.com/assets/logo.png)",
+    "output": "[](https://example.com/assets/logo.png)"
   },
   {
     "name": "unfurl",

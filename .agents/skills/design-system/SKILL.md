@@ -5,9 +5,9 @@ description: Avazal's visual rules for the web app. Use before any UI work in ap
 
 # Design system
 
-Two sources, read both before you change any UI:
+Read the shipped tokens before any UI change. Consult the canonical Paper boards as well when you have access:
 
-- **Paper "Avazal · Design system"** (https://app.paper.design/file/01M8Y6WE0N3MNN2YDVSE67X1FN): the canonical boards. Page "00 · Foundations" holds the principles, colour, type, space, shape, depth and motion; page "01 · Components" holds buttons, pills, tabs, icons, menus, selectors, references, messages, dialogs, toasts, rows and the composer. Copy from these boards before drawing anything new.
+- **Paper "Avazal · Design system"**: the canonical boards. Page "00 · Foundations" holds the principles, colour, type, space, shape, depth and motion; page "01 · Components" holds buttons, pills, tabs, icons, menus, selectors, references, messages, dialogs, toasts, rows and the composer. Copy from these boards before drawing anything new.
 - `packages/ui/src/styles/theme.css`: the shipped design tokens.
 
 ## Hard rules

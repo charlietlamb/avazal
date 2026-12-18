@@ -8,7 +8,7 @@ import capture from "../../fixtures/work-object-pull-request.json";
 
 const decode = Schema.decodeUnknownSync(Schema.Array(SlackAttachment));
 const [webClient] = capture.web_client.attachments;
-const url = "https://github.com/useautumn/autumn/pull/5864";
+const url = "https://example.com/demo/catalog/pull/42";
 const updated = new Date(1_762_440_840_000);
 const section = (inlines: readonly Inline[]): RichText => ({
   blocks: [{ _tag: "Section", inlines }],
@@ -22,7 +22,7 @@ describe("Slack work object attachments", () => {
         appId: ExternalId.make("A0CAPYAPP"),
         url,
         source: "Capy",
-        title: "#5864 · chore(deps): bump decode-uri-component to 0.5.1",
+        title: "#42 · Add sample import validation",
         subtitle: "Pull request in Capy",
         fields: [
           {
@@ -33,7 +33,7 @@ describe("Slack work object attachments", () => {
             label: "Created by",
             value: {
               _tag: "Members",
-              memberIds: [ExternalId.make("U0CHARLIE")],
+              memberIds: [ExternalId.make("U0000000153")],
             },
           },
           {
@@ -56,7 +56,7 @@ describe("Slack work object attachments", () => {
           },
         ],
         actions: [
-          { label: "Open in Capy", url: "https://capy.ai", tone: "default" },
+          { label: "Open in Capy", url: "https://example.com/reviews", tone: "default" },
           { label: "Merge", url: null, tone: "primary" },
         ],
         updatedAt: updated,

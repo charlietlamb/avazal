@@ -56,37 +56,37 @@ describe("searchGlimpse on a captured wildcard search", () => {
 
   test("thread roots and replies come from the permalink", () => {
     expect([
-      glimpsedMessage("1792905445.196839")?.thread,
-      glimpsedMessage("1792905488.423259")?.thread?.rootId,
-      glimpsedMessage("1792947870.660119")?.thread,
+      glimpsedMessage("1792905445.196073")?.thread,
+      glimpsedMessage("1792905488.423074")?.thread?.rootId,
+      glimpsedMessage("1792947870.660102")?.thread,
     ]).toEqual([
       {
-        rootId: x("1792905445.196839"),
+        rootId: x("1792905445.196073"),
         replyCount: 0,
         replyMemberIds: [],
         latestReplyAt: null,
         broadcast: false,
         locked: false,
       },
-      x("1792905445.196839"),
+      x("1792905445.196073"),
       null,
     ]);
   });
 
   test("files and the current edited text come through", () => {
     expect([
-      glimpsedMessage("1792907347.643119")?.fileIds,
-      glimpsedMessage("1792900229.574919")?.editedAt,
-    ]).toEqual([[x("F0CBRUMHULB")], null]);
+      glimpsedMessage("1792907347.643082")?.fileIds,
+      glimpsedMessage("1792900229.574056")?.editedAt,
+    ]).toEqual([[x("F0000000126")], null]);
   });
 
   test("a before cursor keeps only strictly older messages, by microsecond", () => {
     const at = new Date(1_792_905_488_423);
     const kept = glimpses.filter(
-      olderThan({ at, messageId: x("1792905488.423259") })
+      olderThan({ at, messageId: x("1792905488.423074") })
     );
     expect([
-      kept.some((glimpse) => glimpse.match.messageId === "1792905488.423259"),
+      kept.some((glimpse) => glimpse.match.messageId === "1792905488.423074"),
       kept.every((glimpse) => glimpse.match.sentAt <= at),
       kept.length > 0 && kept.length < glimpses.length,
     ]).toEqual([false, true, true]);
