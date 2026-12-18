@@ -1,0 +1,213 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: AWS resources for a self-hosted Avazal instance
+
+Parameters:
+  SiteOrigin:
+    Type: String
+    AllowedPattern: ^https?://[^/]+$
+    Description: Web origin allowed to upload attachments, without a trailing slash
+  CreateAccessKey:
+    Type: String
+    AllowedValues: ["true", "false"]
+    Default: "false"
+    Description: Create an IAM user and access key for hosts that cannot use the instance profile
+
+Conditions:
+  WithAccessKey: !Equals [!Ref CreateAccessKey, "true"]
+
+Resources:
+  DataKey:
+    Type: AWS::KMS::Key
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Description: !Sub Avazal data key (${AWS::StackName})
+      EnableKeyRotation: true
+      KeyPolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:root
+            Action: kms:*
+            Resource: "*"
+
+  AttachmentsBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      CorsConfiguration:
+        CorsRules:
+          - AllowedMethods: [PUT]
+            AllowedOrigins: [!Ref SiteOrigin]
+            AllowedHeaders: ["*"]
+            MaxAge: 3000
+
+  MailDeadLetterQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      FifoQueue: true
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+
+  MailQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      FifoQueue: true
+      ContentBasedDeduplication: true
+      VisibilityTimeout: 60
+      SqsManagedSseEnabled: true
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt MailDeadLetterQueue.Arn
+        maxReceiveCount: 5
+
+  AiDeadLetterQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+
+  AiQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      VisibilityTimeout: 60
+      SqsManagedSseEnabled: true
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt AiDeadLetterQueue.Arn
+        maxReceiveCount: 5
+
+  AiBackfillDeadLetterQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+
+  AiBackfillQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      VisibilityTimeout: 60
+      SqsManagedSseEnabled: true
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt AiBackfillDeadLetterQueue.Arn
+        maxReceiveCount: 5
+
+  OutboxDeadLetterQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+
+  OutboxQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      VisibilityTimeout: 60
+      SqsManagedSseEnabled: true
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt OutboxDeadLetterQueue.Arn
+        maxReceiveCount: 5
+
+  RuntimePolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: Avazal runtime access to its key, bucket and queues
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: [kms:GenerateDataKey, kms:Decrypt]
+            Resource: !GetAtt DataKey.Arn
+            Condition:
+              ForAllValues:StringEquals:
+                kms:EncryptionContextKeys: [scope]
+          - Effect: Allow
+            Action: [s3:PutObject, s3:GetObject, s3:DeleteObject]
+            Resource: !Sub ${AttachmentsBucket.Arn}/org/*
+          - Effect: Allow
+            Action: s3:ListBucket
+            Resource: !GetAtt AttachmentsBucket.Arn
+            Condition:
+              StringLike:
+                s3:prefix: [org/*]
+          - Effect: Allow
+            Action: [sqs:SendMessage, sqs:ReceiveMessage, sqs:DeleteMessage, sqs:ChangeMessageVisibility]
+            Resource:
+              - !GetAtt MailQueue.Arn
+              - !GetAtt AiQueue.Arn
+              - !GetAtt AiBackfillQueue.Arn
+              - !GetAtt OutboxQueue.Arn
+
+  RuntimeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ec2.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns: [!Ref RuntimePolicy]
+
+  RuntimeInstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref RuntimeRole]
+
+  RuntimeUser:
+    Type: AWS::IAM::User
+    Condition: WithAccessKey
+    Properties:
+      ManagedPolicyArns: [!Ref RuntimePolicy]
+
+  RuntimeAccessKey:
+    Type: AWS::IAM::AccessKey
+    Condition: WithAccessKey
+    Properties:
+      UserName: !Ref RuntimeUser
+
+Outputs:
+  AwsRegion:
+    Description: AWS_REGION
+    Value: !Ref AWS::Region
+  DataKmsKeyId:
+    Description: DATA_KMS_KEY_ID
+    Value: !GetAtt DataKey.Arn
+  AttachmentsBucket:
+    Description: ATTACHMENTS_BUCKET
+    Value: !Ref AttachmentsBucket
+  MailQueueUrl:
+    Description: MAIL_QUEUE_URL
+    Value: !Ref MailQueue
+  AiQueueUrl:
+    Description: AI_QUEUE_URL
+    Value: !Ref AiQueue
+  AiBackfillQueueUrl:
+    Description: AI_BACKFILL_QUEUE_URL
+    Value: !Ref AiBackfillQueue
+  OutboxQueueUrl:
+    Description: OUTBOX_QUEUE_URL
+    Value: !Ref OutboxQueue
+  AwsAccessKeyId:
+    Condition: WithAccessKey
+    Description: AWS_ACCESS_KEY_ID
+    Value: !Ref RuntimeAccessKey
+  AwsSecretAccessKey:
+    Condition: WithAccessKey
+    Description: AWS_SECRET_ACCESS_KEY
+    Value: !GetAtt RuntimeAccessKey.SecretAccessKey
+  InstanceProfile:
+    Description: Instance profile to attach to an EC2 Docker host
+    Value: !Ref RuntimeInstanceProfile

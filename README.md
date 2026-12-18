@@ -8,13 +8,13 @@ Avazal is a workspace for Slack conversations and the work that comes out of the
 
 ## Self-host
 
-Start from a checkout or extract a source archive you received. An extracted archive needs no Git access. Install Docker with Compose v2 and OpenSSL, then run this from the source directory:
+Start from a checkout or extract a source archive you received. An extracted archive needs no Git access. Install Docker with Compose v2, OpenSSL and the AWS CLI, then run this from the source directory:
 
 ```sh
 sh infra/self-host/init.sh
 ```
 
-Fill in `.env.self-host` with your AWS resources, Google OAuth credentials and URLs using the [self-host setup guide](infra/self-host/README.md). Then start the stack:
+Set your region and URLs in `.env.self-host`, provision AWS with `sh infra/self-host/aws.sh`, then add your Google OAuth client using the [self-host setup guide](infra/self-host/README.md), or hand [AGENT_SETUP.md](infra/self-host/AGENT_SETUP.md) to a coding agent. Then start the stack:
 
 ```sh
 docker compose --env-file .env.self-host -f infra/self-host/compose.yml up --build -d --wait

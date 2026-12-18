@@ -1,23 +1,29 @@
 # Self-host Avazal
 
-Use the Compose files from a checkout or an extracted source archive. You do not need an Avazal account, an Avazal secrets service, or access to the Git remote. The stack builds the web and API images from source and runs PostgreSQL locally.
+Use the Compose files from a checkout or an extracted source archive. You do not need an Avazal account, an Avazal secrets service, or access to the Git remote. The stack builds the web and API images from source and runs PostgreSQL locally. A coding agent can follow [AGENT_SETUP.md](AGENT_SETUP.md) to do this setup for you.
+
+You fill in eight settings by hand: two Google OAuth values, four Slack app values and two origins. The scripts generate or provision everything else.
 
 ## Configure the instance
 
 1. Run `sh infra/self-host/init.sh` from the source root. Keep the generated `.env.self-host` private; it contains your database password, session secret and Ledger cursor key. The script will not overwrite it.
 2. For a local preview, keep the loopback URLs. This still uses real Google sign-in and your AWS resources. For a deployment, set `SITE_ORIGIN` and `API_ORIGIN` to two HTTPS origins, such as `https://app.example.com` and `https://api.example.com` (no trailing slashes). Terminate TLS in a reverse proxy: forward the web host to `127.0.0.1:3005` and the API host to `127.0.0.1:3003`, preserving the original host and scheme. Do not publish PostgreSQL or the Compose ports directly. Allow streaming responses on the API host.
-3. Create a Google OAuth **Web application** client. Register `<SITE_ORIGIN>/api/auth/callback/google` as the authorized redirect URI and allow the `openid`, `email` and `profile` scopes. For a preview, use `http://127.0.0.1:3005/api/auth/callback/google` and add your account as a Google test user if the consent screen is in testing mode. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
-4. In your own AWS account, choose a region and provision the resources below. Use a dedicated credential restricted to those resources. Prefer an IAM role or short-lived credentials where your Docker host supports them; fill in the AWS credential fields only if you need to pass credentials explicitly.
+3. Set `AWS_REGION`, then provision the AWS resources with your AWS CLI credentials:
 
-| Setting | Resource |
+   ```sh
+   sh infra/self-host/aws.sh
+   ```
+
+   This deploys the [CloudFormation template](aws.yml) as the `avazal-self-host` stack (override with `STACK_NAME`) and writes its outputs into `.env.self-host`, leaving your other settings alone. The stack creates a KMS data key, a private attachments bucket that accepts browser uploads from `SITE_ORIGIN`, the FIFO mail queue and three standard queues (each with a 60-second visibility timeout and a dead-letter queue), and a least-privilege policy for exactly those resources. Attach the stack's instance profile to an EC2 Docker host, or run with `CREATE_ACCESS_KEY=true` to create an IAM user whose access key is written to the file instead; that secret is also visible in the stack outputs. Rerun the script after changing `SITE_ORIGIN`. Deleting the stack keeps the key and bucket.
+4. Create a Google OAuth **Web application** client. Register `<SITE_ORIGIN>/api/auth/callback/google` as the authorized redirect URI and allow the `openid`, `email` and `profile` scopes. For a preview, use `http://127.0.0.1:3005/api/auth/callback/google` and add your account as a Google test user if the consent screen is in testing mode. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+
+Optional settings:
+
+| Setting | Effect when set |
 | --- | --- |
-| `AWS_REGION` | Region where the resources are provisioned |
-| `DATA_KMS_KEY_ID` | Symmetric KMS key; allow the runtime to generate data keys and decrypt with it |
-| `ATTACHMENTS_BUCKET` | Private S3 bucket for attachments and document content; allow object reads, writes, deletes and bucket listing. For browser uploads, allow `PUT` from `SITE_ORIGIN` in bucket CORS. |
-| `MAIL_QUEUE_URL` | SQS FIFO queue for sync |
-| `AI_QUEUE_URL`, `AI_BACKFILL_QUEUE_URL`, `OUTBOX_QUEUE_URL` | Three standard SQS queues |
-
-Use a 60-second visibility timeout and a matching dead-letter queue for each queue. Grant the runtime the permissions to send, receive, delete and change message visibility on the application queues. Configure Resend and a verified sender if you need outgoing product email; other integrations require their own credentials.
+| `RESEND_API_KEY`, `EMAIL_FROM` | Outgoing product email through Resend from a verified sender |
+| `TYPESAFE_API_KEY` | [Typesafe](https://typesafe.ai) judging, which powers message classification, ambient AI and Ledger's asks, links, Inbox and semantic triggers. Without it these features do not work. |
+| `ANTHROPIC_API_KEY` | Claude for reply drafts, meeting scheduling, follow-up tracking and trigger descriptions. Without it these features do not work. |
 
 ## Start and sign in
 
@@ -34,7 +40,7 @@ Open `<SITE_ORIGIN>/w/chat` and continue with Google. On a fresh database, a new
 2. Set `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET`, `SLACK_SIGNING_SECRET` and `SLACK_APP_ID` from the Slack app settings. Re-run the Compose start command, then restore the event subscriptions in the Slack app's manifest and verify the event URL under **Event Subscriptions**. Slack must be able to reach `<API_ORIGIN>/webhooks/slack/events` and `<API_ORIGIN>/webhooks/slack/interactivity` over HTTPS; a loopback preview cannot receive Slack callbacks.
 3. In Avazal, choose **Connect Slack** and authorize access to your Slack workspace. If Slack restricts app installation, a Slack workspace admin must approve it. Slack link previews for custom self-hosted domains are not supported.
 
-To also use Slack as a Ledger source, set the same app credentials in `LEDGER_SLACK_CLIENT_ID`, `LEDGER_SLACK_CLIENT_SECRET` and `LEDGER_SLACK_SIGNING_SECRET`. Keep the `<SITE_ORIGIN>/api/ledger/slack/callback` redirect in the manifest, restart the stack and connect Slack from Ledger’s **Sources** page. This stack does not provision the optional Ledger agent runtime.
+Ledger uses the same Slack app as a source: connect Slack from Ledger's **Sources** page. To use a separate app for Ledger, set `LEDGER_SLACK_CLIENT_ID`, `LEDGER_SLACK_CLIENT_SECRET` and `LEDGER_SLACK_SIGNING_SECRET`. This stack does not provision the optional Ledger agent runtime.
 
 ## Backups and updates
 
