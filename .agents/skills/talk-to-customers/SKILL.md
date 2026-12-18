@@ -9,7 +9,6 @@ Based on YC's "How To Talk To Customers" (Dalton Caldwell and Michael Seibel, 20
 
 - [references/video-notes.md](references/video-notes.md): the video's lessons, quotes and examples.
 - [references/interview-kit.md](references/interview-kit.md): outreach templates, the full interview guide, the shadowing protocol and observation codes, the session template, and the pay or switch score.
-- [references/avazal-hypotheses.md](references/avazal-hypotheses.md): what Avazal assumes about its customers, ranked by risk, with the evidence that would confirm or kill each assumption. Start here before any Avazal research.
 
 ## The stance
 

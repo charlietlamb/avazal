@@ -75,7 +75,7 @@ describe("codexDecoder", () => {
         event: {
           _tag: "StepOutput",
           stepId: RunStepId.make("cmd_2"),
-          chunk: "https://github.com/acme/avazal/pull/42\n",
+          chunk: "https://github.com/example-fixture/sample-repo/pull/42\n",
         },
         key: "o:cmd_2",
       },
@@ -90,9 +90,9 @@ describe("codexDecoder", () => {
       {
         event: {
           _tag: "PullRequest",
-          url: "https://github.com/acme/avazal/pull/42",
+          url: "https://github.com/example-fixture/sample-repo/pull/42",
         },
-        key: "pr:https://github.com/acme/avazal/pull/42",
+        key: "pr:https://github.com/example-fixture/sample-repo/pull/42",
       },
       {
         event: {
@@ -131,16 +131,16 @@ describe("codexDecoder", () => {
         event: {
           _tag: "TextDone",
           partId: "msg_789",
-          text: "Opened the PR: https://github.com/acme/avazal/pull/42",
+          text: "Opened the PR: https://github.com/example-fixture/sample-repo/pull/42",
         },
         key: "t:msg_789",
       },
       {
         event: {
           _tag: "PullRequest",
-          url: "https://github.com/acme/avazal/pull/42",
+          url: "https://github.com/example-fixture/sample-repo/pull/42",
         },
-        key: "pr:https://github.com/acme/avazal/pull/42",
+        key: "pr:https://github.com/example-fixture/sample-repo/pull/42",
       },
       {
         event: { _tag: "StateChanged", state: "review" },
