@@ -5,10 +5,12 @@ import { WindowDragRegion } from "@/components/landing/window-drag-region";
 export function PublicSiteFrame({
   as: Root,
   backdrop,
+  headerActions,
   children,
 }: {
   readonly as: "div" | "main";
   readonly backdrop: ReactNode;
+  readonly headerActions?: ReactNode;
   readonly children: ReactNode;
 }) {
   return (
@@ -18,7 +20,7 @@ export function PublicSiteFrame({
     >
       {backdrop}
       <WindowDragRegion />
-      <SiteHeader />
+      <SiteHeader>{headerActions}</SiteHeader>
       {children}
     </Root>
   );

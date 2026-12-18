@@ -1,4 +1,4 @@
-import { createContext, use, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 
 const TICK_MS = 1000;
 
@@ -15,16 +15,6 @@ const subscribe = (notify: () => void) => {
 
 const snapshot = () => now;
 
-export const RunClock = createContext<Date | null>(null);
-
-const frozen = () => () => undefined;
-
 export function useNow() {
-  const nowOverride = use(RunClock);
-  const time = useSyncExternalStore(
-    nowOverride === null ? subscribe : frozen,
-    snapshot,
-    snapshot
-  );
-  return nowOverride ?? new Date(time);
+  return new Date(useSyncExternalStore(subscribe, snapshot, snapshot));
 }

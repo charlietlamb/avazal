@@ -1,67 +1,30 @@
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
-import { RailFrame } from "@avazal/ui/components/rail-frame/rail-frame";
 import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
 import { SidebarSection } from "@avazal/ui/components/sidebar-section/sidebar-section";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar/sidebar-menu";
-import { groupRuns } from "@/agents/run-sections";
-import { AgentsNav } from "@/components/agents/sidebar/agents-nav";
-import { AgentsSidebarHead } from "@/components/agents/sidebar/agents-sidebar-head";
-import { RunSection } from "@/components/agents/sidebar/run-section";
+import { cn } from "@avazal/ui/lib/utils";
 import { HashIcon } from "@/components/chat/chat-icons";
-import {
-  RailAgentsIcon,
-  RailBellIcon,
-  RailCalendarIcon,
-  RailFileIcon,
-  RailHomeIcon,
-  RailMailIcon,
-  RailMoonIcon,
-} from "@/components/chat/rail/rail-icons";
 import { ComposeIcon, SearchIcon } from "@/components/icons/app-icons";
-import { YOU } from "@/components/landing/demo/demo-people";
-import { DemoWorkspaceMark } from "@/components/landing/demo/demo-workspace-mark";
-import type { DemoRun } from "@/components/landing/workspace-demo/workspace-demo-runs";
 import { SidebarHead } from "@/components/shell/sidebar-head";
-import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
 
-const noop = () => undefined;
+const SHARED = [
+  "Stripe",
+  "Autumn",
+  "Linear",
+  "Baseten",
+  "Attio",
+  "Notra",
+  "Hoplite",
+  "Capy",
+];
 
-function DemoRail({ chat }: { readonly chat: boolean }) {
-  const tiles = [
-    { id: "chat", icon: <RailHomeIcon filled={chat} />, active: chat },
-    { id: "notifications", icon: <RailBellIcon filled={false} /> },
-    { id: "mail", icon: <RailMailIcon /> },
-    { id: "calendar", icon: <RailCalendarIcon day={12} /> },
-    { id: "files", icon: <RailFileIcon /> },
-    { id: "agents", icon: <RailAgentsIcon />, active: !chat },
-  ];
+export function WorkspaceDemoSidebar({
+  dragging,
+}: {
+  readonly dragging: boolean;
+}) {
   return (
-    <div className="hidden sm:flex">
-      <RailFrame>
-        <RailFrame.Head>
-          <DemoWorkspaceMark />
-        </RailFrame.Head>
-        <RailFrame.Tiles>
-          {tiles.map(({ id, icon, active }) => (
-            <RailFrame.Tile active={active === true} key={id} render={<div />}>
-              {icon}
-            </RailFrame.Tile>
-          ))}
-        </RailFrame.Tiles>
-        <RailFrame.Foot>
-          <RailFrame.Button aria-label="Toggle theme">
-            <RailMoonIcon />
-          </RailFrame.Button>
-          <PersonAvatar person={YOU} />
-        </RailFrame.Foot>
-      </RailFrame>
-    </div>
-  );
-}
-
-function ChannelList() {
-  return (
-    <>
+    <aside className="hidden w-42 shrink-0 flex-col lg:flex xl:w-48">
       <SidebarHead title="Fernhouse">
         <IconButton aria-label="Search" look="header">
           <SearchIcon />
@@ -70,11 +33,15 @@ function ChannelList() {
           <ComposeIcon />
         </IconButton>
       </SidebarHead>
-      <SidebarMenu className="px-2">
+      <SidebarMenu className="min-h-0 overflow-hidden px-2">
         <SidebarSection label="Channels">
-          {["general", "engineering", "launch"].map((name) => (
+          {["general", "design", "eng"].map((name) => (
             <SidebarItem key={name}>
-              <SidebarItem.Button active={name === "launch"} render={<div />}>
+              <SidebarItem.Button
+                active={name === "design"}
+                className={cn(dragging && name === "eng" && "opacity-50")}
+                render={<div />}
+              >
                 <SidebarItem.Icon>
                   <HashIcon />
                 </SidebarItem.Icon>
@@ -83,41 +50,25 @@ function ChannelList() {
             </SidebarItem>
           ))}
         </SidebarSection>
+        <SidebarSection label="Shared channels">
+          {SHARED.map((name) => (
+            <SidebarItem key={name}>
+              <SidebarItem.Button render={<div />}>
+                <SidebarItem.Icon>
+                  <img
+                    alt=""
+                    className="size-4 rounded-xs object-contain"
+                    height={16}
+                    src={`/landing/shared/${name.toLowerCase()}.svg`}
+                    width={16}
+                  />
+                </SidebarItem.Icon>
+                <SidebarItem.Label>{name.toLowerCase()}</SidebarItem.Label>
+              </SidebarItem.Button>
+            </SidebarItem>
+          ))}
+        </SidebarSection>
       </SidebarMenu>
-    </>
-  );
-}
-
-export function WorkspaceDemoSidebar({
-  chat,
-  data,
-}: {
-  readonly chat: boolean;
-  readonly data: DemoRun;
-}) {
-  return (
-    <>
-      <DemoRail chat={chat} />
-      <aside className="hidden w-44 shrink-0 flex-col xl:flex xl:w-54">
-        {chat ? (
-          <ChannelList />
-        ) : (
-          <>
-            <AgentsSidebarHead filtering={false} onToggleFilter={noop} />
-            <div className="px-2">
-              <AgentsNav agents={1} canStart onNewRun={noop} toFix={0} />
-              {groupRuns([data.run]).map((section) => (
-                <RunSection
-                  key={section.id}
-                  onSelect={noop}
-                  section={section}
-                  selectedId={data.run.id}
-                />
-              ))}
-            </div>
-          </>
-        )}
-      </aside>
-    </>
+    </aside>
   );
 }

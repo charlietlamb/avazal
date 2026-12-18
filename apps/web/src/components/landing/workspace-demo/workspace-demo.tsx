@@ -1,71 +1,66 @@
-import { PanelFrame } from "@avazal/ui/components/panel-frame/panel-frame";
-import { cn } from "@avazal/ui/lib/utils";
 import { useRef } from "react";
-import { RunClock } from "@/agents/use-now";
 import { DemoFrame } from "@/components/landing/demo/demo-frame";
 import { DemoPlayback } from "@/components/landing/demo/demo-playback";
 import { useDemoLoop } from "@/components/landing/demo/use-demo-loop";
-import { WorkspaceDemoAgent } from "@/components/landing/workspace-demo/workspace-demo-agent";
-import { WorkspaceDemoChannel } from "@/components/landing/workspace-demo/workspace-demo-channel";
+import { WorkspaceDemoDrag } from "@/components/landing/workspace-demo/workspace-demo-drag";
+import { WorkspaceDemoPane } from "@/components/landing/workspace-demo/workspace-demo-pane";
+import { WorkspaceDemoRail } from "@/components/landing/workspace-demo/workspace-demo-rail";
 import {
-  DEMO_NOW,
-  demoRun,
-} from "@/components/landing/workspace-demo/workspace-demo-runs";
-import { TIMELINE } from "@/components/landing/workspace-demo/workspace-demo-script";
+  LAYOUTS,
+  TIMELINE,
+} from "@/components/landing/workspace-demo/workspace-demo-script";
 import { WorkspaceDemoSidebar } from "@/components/landing/workspace-demo/workspace-demo-sidebar";
 import { WorkspaceDemoTabs } from "@/components/landing/workspace-demo/workspace-demo-tabs";
-
-const PANE = "min-w-0 flex-col [--pane-edge:var(--color-border)]";
 
 export function WorkspaceDemo() {
   const frame = useRef<HTMLDivElement>(null);
   const { scene, paused, reduced, toggle } = useDemoLoop(
     frame,
     TIMELINE,
-    "review"
+    "complete"
   );
-  const chat =
-    scene === "channel" || scene === "thread" || scene === "resolved";
-  const thread = scene === "thread";
-  const run = demoRun(scene !== "working");
+  const { primary, secondary, sidebar, showPrimaryOnMobile } = LAYOUTS[scene];
+  const overview = primary === "todos" || primary === "inbox";
+  const running = !(paused || reduced);
+  const drag = scene === "drag";
 
   return (
     <figure className="mt-9 sm:mt-12">
       <figcaption className="sr-only">
-        Codex fixes a redirect and opens a pull request. Switch to the launch
-        channel, read a teammate’s reply in a thread, then return to the
-        channel.
+        Open design and engineering side by side, reply in a thread, find a
+        canvas in a new tab, and check your to-dos and inbox.
       </figcaption>
-      <DemoFrame className="h-108 sm:h-120 lg:h-128" ref={frame}>
-        <RunClock value={DEMO_NOW}>
-          <WorkspaceDemoSidebar chat={chat} data={run} />
-          <div
-            className="flex min-w-0 flex-1 flex-col"
-            data-workspace-demo={scene}
-          >
-            <WorkspaceDemoTabs active={chat ? "channel" : "agent"} />
-            <div className="flex min-h-0 flex-1 gap-2">
-              <PanelFrame
-                className={cn(PANE, thread && "hidden lg:flex")}
-                data-demo-pane={chat ? "channel" : "agent"}
-              >
-                {chat ? (
-                  <WorkspaceDemoChannel resolved={scene === "resolved"} />
-                ) : (
-                  <WorkspaceDemoAgent data={run} />
-                )}
-              </PanelFrame>
-              {thread ? (
-                <PanelFrame
-                  className={cn(PANE, "lg:w-80 lg:flex-none xl:w-88")}
-                  data-demo-pane="thread"
-                >
-                  <WorkspaceDemoChannel thread />
-                </PanelFrame>
-              ) : null}
-            </div>
+      <DemoFrame
+        className="@container relative h-104 md:aspect-[16/10] md:h-auto"
+        ref={frame}
+      >
+        <WorkspaceDemoRail active={overview ? primary : "chat"} />
+        {sidebar ? <WorkspaceDemoSidebar dragging={drag} /> : null}
+        <div
+          className="flex min-w-0 flex-1 flex-col"
+          data-workspace-demo={scene}
+        >
+          <WorkspaceDemoTabs scene={scene} sidebar={sidebar === true} />
+          <div className="flex min-h-0 flex-1 gap-2">
+            <WorkspaceDemoPane
+              className={
+                secondary && !showPrimaryOnMobile ? "hidden md:flex" : undefined
+              }
+              pane={primary}
+              running={running}
+              scene={scene}
+            />
+            {secondary ? (
+              <WorkspaceDemoPane
+                className={showPrimaryOnMobile ? "hidden md:flex" : undefined}
+                pane={secondary}
+                running={running}
+                scene={scene}
+              />
+            ) : null}
           </div>
-        </RunClock>
+        </div>
+        {drag ? <WorkspaceDemoDrag paused={paused} /> : null}
       </DemoFrame>
       <DemoPlayback
         name="Workspace"

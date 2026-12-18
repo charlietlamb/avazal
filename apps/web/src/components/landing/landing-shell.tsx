@@ -9,10 +9,12 @@ const DEFAULT_BACKDROP = <NewTabBackdrop background={null} />;
 export function LandingShell({
   backdrop = DEFAULT_BACKDROP,
   backdropClassName = "h-svh",
+  headerActions,
   children,
 }: {
   readonly backdrop?: ReactNode;
   readonly backdropClassName?: string;
+  readonly headerActions?: ReactNode;
   readonly children: ReactNode;
 }) {
   return (
@@ -25,6 +27,7 @@ export function LandingShell({
           </div>
         )
       }
+      headerActions={headerActions}
     >
       <div className="relative mx-auto flex w-full max-w-360 flex-1 flex-col px-6 sm:px-10">
         {children}

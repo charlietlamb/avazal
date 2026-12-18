@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
+import { LandingActions } from "@/components/landing/landing-actions";
 import { LandingHero } from "@/components/landing/landing-hero";
 import { LandingShell } from "@/components/landing/landing-shell";
-import { RequestAccessButton } from "@/components/landing/request-access-button";
 import { WorkspaceDemo } from "@/components/landing/workspace-demo/workspace-demo";
 import { WebsiteAnalytics } from "@/lib/analytics/website-analytics";
 
@@ -13,7 +13,10 @@ export function WorkspaceLanding({
   readonly children?: ReactNode;
 }) {
   return (
-    <LandingShell backdropClassName="h-[max(100svh,64rem)]">
+    <LandingShell
+      backdropClassName="h-[max(100svh,64rem)]"
+      headerActions={<LandingActions size="sm" />}
+    >
       <LandingHero
         className="gap-8 pt-12 sm:pt-16 max-sm:[&_h1]:text-jumbo"
         title={
@@ -26,7 +29,7 @@ export function WorkspaceLanding({
         }
       >
         <div className="landing-rise [--landing-rise:6px] [--landing-step:2]">
-          <RequestAccessButton size="xl" />
+          <LandingActions size="xl" />
         </div>
         {children}
         <WebsiteAnalytics />

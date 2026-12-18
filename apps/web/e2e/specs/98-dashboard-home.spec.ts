@@ -16,13 +16,41 @@ const nav = (page: Page) => page.getByRole("navigation", { name: "Dashboard" });
 test.describe("signed out", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test("/ is the landing page", async ({ page }) => {
-    await page.goto("/");
-    await expect(
-      page.locator("header").getByRole("button", { name: "Request access" })
-    ).toBeVisible({ timeout: LOADED });
-    await expect(nav(page)).toHaveCount(0);
-  });
+  for (const path of ["/", "/workspace"]) {
+    test(`${path} shows the landing actions and reduced-motion demo`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto(path);
+      await expect(
+        page.locator('[data-workspace-demo="complete"]')
+      ).toBeVisible({
+        timeout: LOADED,
+      });
+      await expect(
+        page.getByRole("button", { name: "Pause Workspace demo" })
+      ).toHaveCount(0);
+      const download = page.getByRole("link", {
+        name: "Download",
+        exact: true,
+      });
+      const viewSource = page.getByRole("link", { name: "View source" });
+      await expect(download).toHaveCount(2, { timeout: LOADED });
+      await expect(viewSource).toHaveCount(2);
+      for (const index of [0, 1]) {
+        await expect(download.nth(index)).toBeVisible();
+        await expect(download.nth(index)).toHaveAttribute("href", "/download");
+        await expect(viewSource.nth(index)).toBeVisible();
+        await expect(viewSource.nth(index)).toHaveAttribute(
+          "href",
+          "https://github.com/charlietlamb/avazal"
+        );
+      }
+      await expect(nav(page)).toHaveCount(0);
+      await download.last().click();
+      await expect(dashboardHeading(page, "Avazal for Mac.")).toBeVisible();
+    });
+  }
 
   test("a dashboard page asks for the Workspace sign-in", async ({ page }) => {
     for (const path of ["/chains", "/settings/general"]) {
@@ -92,7 +120,7 @@ test.describe("signed in", () => {
       });
       await page.getByRole("menuitem", { name: "Sign out" }).click();
       await expect(
-        page.locator("header").getByRole("button", { name: "Request access" })
+        page.locator("header").getByRole("link", { name: "Download" })
       ).toBeVisible({ timeout: LOADED });
     });
   });
