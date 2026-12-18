@@ -15,8 +15,8 @@ import { desktop } from "@/lib/desktop/desktop";
 import { jsonBody, requestJson } from "@/lib/network/api";
 import { announceLinkStarted } from "@/lib/network/refresh-on-return";
 
-export const GMAIL_PROVIDER_ID = "gmail";
-export const GOOGLE_CAPABILITIES = scopesFor(["mail", "calendar"]);
+const GMAIL_PROVIDER_ID = "gmail";
+const GOOGLE_CAPABILITIES = scopesFor(["mail", "calendar"]);
 
 interface ProviderLink {
   readonly callbackPath: string;

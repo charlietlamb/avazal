@@ -12,10 +12,14 @@ const ONBOARDING_CHANNEL = "C0ONBOARDING";
 const PAGE_LOAD_MS = 20_000;
 const SYNC_TIMEOUT_MS = 60_000;
 const HISTORY_PACE_MS = 800;
+const LEGACY_WELCOME = "/w/welcome?step=google";
+const MAILBOXES = "/w/settings/mailboxes";
+const GOOGLE_PROMPTS = /Gmail|Google shows|Connect your Google account/;
 const CHANNEL_ROW = /^onboarding-qa\b/;
 const CHANNEL_TWO = /^onboarding-qa 2\b/;
 const CHANNEL_UNREAD = /^onboarding-qa \d/;
 const CONNECTED = /is connected$/;
+const SETTINGS_ITEM = /^Settings\b/;
 const VIDEO_DIR = process.env.E2E_VIDEO_DIR;
 const SHOTS = process.env.E2E_SHOT_DIR;
 
@@ -111,20 +115,17 @@ test.afterAll(async () => {
   await page.context().close();
 });
 
-test("a fresh account opens on Connect your Slack, wherever it lands", async () => {
-  for (const path of ["/w", "/w/calendar"]) {
+test("a fresh account only sees Slack onboarding, including old Google links", async () => {
+  for (const path of ["/w", "/w/calendar", LEGACY_WELCOME]) {
     await page.goto(path);
     await expect(
       page.getByRole("heading", { name: "Connect your Slack" })
     ).toBeVisible({ timeout: PAGE_LOAD_MS });
+    await expect(page.getByText(GOOGLE_PROMPTS)).toHaveCount(0);
   }
   await expect(
     page.getByText("Encrypted at rest. Only your team can see your messages.")
   ).toBeVisible();
-  await expect(page.getByText("No Slack? Start with Gmail.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Connect Gmail" })).toHaveCount(
-    1
-  );
   await expect(page.locator("[data-design=sidebar]")).toHaveCount(0);
   await shot("1-connect-slack");
 });
@@ -137,38 +138,16 @@ test("Continue with Slack runs the consent and lands on the connected step", asy
   await expect(page.getByRole("heading", { name: CONNECTED })).toBeVisible({
     timeout: SYNC_TIMEOUT_MS,
   });
-  await expect(page.getByText("Gmail and Calendar")).toBeVisible();
-  await expect(page.getByText("Google shows a one-time warning")).toBeVisible();
+  await expect(page.getByText(GOOGLE_PROMPTS)).toHaveCount(0);
   await shot("2-slack-connected");
 });
 
-test("Add opens the Google step; Not now comes back", async () => {
-  await page.getByRole("link", { name: "Add" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Connect your Google account" })
-  ).toBeVisible();
-  await expect(
-    page.getByText("Google shows a warning while Avazal is in review")
-  ).toBeVisible();
-  await shot("3-connect-google");
-  await page.getByRole("link", { name: "Not now" }).click();
-  await expect(page.getByRole("heading", { name: CONNECTED })).toBeVisible();
-});
-
-test("Open Avazal goes to chat even when Google consent is unavailable", async () => {
-  await page.getByRole("link", { name: "Add" }).click();
-  const authorization = "**/o/oauth2/v2/auth?*";
-  await page.route(authorization, (route) =>
-    route.fulfill({ status: 503, body: "Google unavailable" })
-  );
-  const [unavailable] = await Promise.all([
-    page.waitForResponse(authorization),
-    page.getByRole("button", { name: "Continue with Google" }).click(),
-  ]);
-  expect(unavailable.status()).toBe(503);
-  await page.unroute(authorization);
-  await page.goto("/w/welcome");
-  await expect(page.getByRole("heading", { name: CONNECTED })).toBeVisible();
+test("an old Google step link still opens Slack chat without Gmail", async () => {
+  await page.goto(LEGACY_WELCOME);
+  await expect(page.getByRole("heading", { name: CONNECTED })).toBeVisible({
+    timeout: PAGE_LOAD_MS,
+  });
+  await expect(page.getByText(GOOGLE_PROMPTS)).toHaveCount(0);
 
   await page.getByRole("link", { name: "Open Avazal" }).click();
   await page.waitForURL((url) => url.pathname === "/w/chat");
@@ -258,22 +237,26 @@ test("the first Slack sidebar keeps both mentions after a same-millisecond read"
   await shot("7-marked-unread");
 });
 
-test("Continue with Google asks for mail and calendar and returns connected", async () => {
-  await page.goto("/w/welcome");
+test("explicit Gmail settings still asks for mail and calendar and connects", async () => {
+  await page.getByRole("button", { name: "Account and status" }).click();
+  await page.getByRole("menuitem", { name: SETTINGS_ITEM }).click();
+  await page.getByRole("link", { name: "Connected accounts" }).click();
+  await expect(page.getByText("No mailboxes yet")).toBeVisible();
+  await shot("8-gmail-settings");
   await gmailControl("/sign-in-as", { email: GMAIL });
-  await page.getByRole("link", { name: "Add" }).click();
   const [consent] = await Promise.all([
     page.waitForRequest("**/o/oauth2/v2/auth?*", { timeout: PAGE_LOAD_MS }),
-    page.getByRole("button", { name: "Continue with Google" }).click(),
+    page.getByRole("button", { name: "Connect Gmail" }).first().click(),
   ]);
   const requested = new URL(consent.url()).searchParams.get("scope");
   expect((requested ?? "").split(" ").toSorted()).toEqual(
     [...scopesFor(["mail", "calendar"])].toSorted()
   );
-  await page.waitForURL((url) => url.pathname === "/w/welcome", {
+  await page.waitForURL((url) => url.pathname === MAILBOXES, {
     timeout: PAGE_LOAD_MS,
   });
-  await expect(page.getByText("Connected", { exact: true })).toBeVisible({
+  await expect(page.getByText(GMAIL, { exact: true })).toBeVisible({
     timeout: SYNC_TIMEOUT_MS,
   });
+  await shot("9-gmail-connected");
 });

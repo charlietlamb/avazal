@@ -241,15 +241,29 @@ const fakeGoogle = (email: string) =>
       })
   );
 
-const googleSignIn = (browser: Session, body: object) =>
+const googleSignIn = (browser: Session, body: object, query = "") =>
   Effect.promise(async () => {
-    const started = await browser.post("/api/auth/sign-in/social", {
+    const started = await browser.post(`/api/auth/sign-in/social${query}`, {
       ...GOOGLE,
       ...body,
     });
     expect(started.status).toBe(200);
     const { url } = (await started.json()) as { url: string };
-    return new URL(url).searchParams.get("state") ?? "";
+    const authorize = new URL(url);
+    expect(authorize.origin + authorize.pathname).toBe(
+      "https://accounts.google.com/o/oauth2/v2/auth"
+    );
+    expect(authorize.searchParams.get("scope")?.split(" ").sort()).toEqual([
+      "email",
+      "openid",
+      "profile",
+    ]);
+    expect(authorize.searchParams.get("include_granted_scopes")).toBe("false");
+    expect(authorize.searchParams.get("code_challenge_method")).toBe("S256");
+    expect(authorize.searchParams.get("code_challenge")).toBeTruthy();
+    const state = authorize.searchParams.get("state");
+    expect(state).toBeTruthy();
+    return state ?? "";
   });
 
 const googleCallback = (browser: Session, state: string) =>
@@ -749,7 +763,10 @@ it.live(ApiHarness, 120_000)("mcp oauth", (it) => {
         const callbackURL = `/oauth/ledger?${ledger}`;
         const back = yield* googleCallback(
           browser,
-          yield* googleSignIn(browser, { callbackURL })
+          yield* googleSignIn(browser, {
+            callbackURL,
+            scopes: ["https://www.googleapis.com/auth/gmail.readonly"],
+          })
         );
 
         expect(back.status).toBe(302);
@@ -761,6 +778,66 @@ it.live(ApiHarness, 120_000)("mcp oauth", (it) => {
         expect(browser.jar.header()).toContain("avazal.session_token=");
       }).pipe(Effect.scoped)
   );
+
+  for (const callbackURL of ["/desktop/return", "/desktop/connect"]) {
+    it.effect(
+      `Google sign-in issues a PKCE-bound handoff to ${callbackURL} without Gmail`,
+      () =>
+        Effect.gen(function* () {
+          yield* fakeGoogle("google-desktop@agents.test");
+          const browser = yield* authSession;
+          const desktop = yield* authSession;
+          const { challenge, verifier } = pkce();
+          const state = "desktop-state";
+          const query = new URLSearchParams({
+            client_id: "electron",
+            code_challenge: challenge,
+            code_challenge_method: "S256",
+            state,
+          });
+          const googleState = yield* googleSignIn(
+            browser,
+            { callbackURL },
+            `?${query}`
+          );
+          expect(googleState).not.toBe(state);
+          expect(
+            browser.jar
+              .header()
+              .split("; ")
+              .map((part) => part.split("=")[0])
+          ).toContain("avazal.transfer_token");
+          const back = yield* googleCallback(browser, googleState);
+          expect(back.status).toBe(302);
+          expect(back.headers.get("location")).toBe(callbackURL);
+          const cookie = browser.jar
+            .header()
+            .split("; ")
+            .find((part) => part.startsWith("avazal.electron="));
+          expect(Boolean(cookie)).toBe(true);
+          const { identifier } = JSON.parse(
+            Buffer.from(
+              decodeURIComponent(
+                cookie?.slice("avazal.electron=".length) ?? ""
+              ),
+              "base64url"
+            ).toString()
+          );
+          const session = yield* Effect.promise(() =>
+            desktop.post("/api/auth/electron/token", {
+              token: identifier,
+              state,
+              code_verifier: verifier,
+            })
+          );
+          expect(session.status).toBe(200);
+          const result = yield* Effect.promise(() => session.json());
+          expect(result).toMatchObject({
+            user: { email: "google-desktop@agents.test" },
+          });
+        }).pipe(Effect.scoped)
+    );
+  }
 
   it.effect(
     "a Google callback resumes only a continuation this issuer signed",

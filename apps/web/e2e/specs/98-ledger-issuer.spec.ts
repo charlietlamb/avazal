@@ -22,6 +22,7 @@ import {
 
 const CLIENT = `E2E ${ledger.name} client`;
 const CONSENT_PAGE = /\/oauth\/ledger\?/;
+const GOOGLE_AUTHORIZE = "https://accounts.google.com/**";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 test.setTimeout(180_000);
@@ -58,18 +59,30 @@ test("the ledger issuer runs on www by path, shares the Workspace sign-in and ne
   const socialBodies: unknown[] = [];
   await page.route("**/api/auth/sign-in/social", (route) => {
     socialBodies.push(route.request().postDataJSON());
-    return route.fulfill({
-      json: { redirect: true, url: `${ledgerPage.href}#google` },
-    });
+    return route.continue();
   });
+  await page.route(GOOGLE_AUTHORIZE, (route) =>
+    route.fulfill({ body: "Google authorization would open here" })
+  );
+  const consent = page.waitForRequest(GOOGLE_AUTHORIZE);
   await google.click();
+  const authorization = new URL((await consent).url());
+  expect(
+    authorization.searchParams.get("scope")?.split(" ").toSorted()
+  ).toEqual(["email", "openid", "profile"]);
+  expect(authorization.searchParams.get("include_granted_scopes")).toBe(
+    "false"
+  );
+  expect(authorization.searchParams.get("state")).toBeTruthy();
+  expect(authorization.searchParams.get("code_challenge")).toBeTruthy();
+  expect(authorization.searchParams.get("code_challenge_method")).toBe("S256");
   await expect.poll(() => socialBodies.length).toBe(1);
   expect(socialBodies[0]).toEqual({
     provider: "google",
     callbackURL: current,
     errorCallbackURL: expect.any(String),
   });
-  await expect(page).toHaveURL(`${ledgerPage.href}#google`);
+  await expect(page).toHaveURL(authorization.href);
   await page.unroute("**/api/auth/sign-in/social");
 
   await signInWithTestOrg(page);

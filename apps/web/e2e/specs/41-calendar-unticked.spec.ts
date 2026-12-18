@@ -41,6 +41,9 @@ test.beforeAll(async ({ browser }) => {
     reducedMotion: "reduce",
   });
   page = await context.newPage();
+  await page.route("**/v1/chat/providers", (route) =>
+    route.fulfill({ json: { connectable: [] } })
+  );
   const signedUp = await page.request.post("/api/auth/sign-up/email", {
     headers: { origin: new URL(baseURL ?? "").origin },
     data: {
@@ -60,9 +63,10 @@ test.afterAll(async () => {
 test("unticking Calendar on consent still gives a working inbox", async () => {
   await gmailControl("/sign-in-as", { email: GMAIL });
   await gmailControl("/deny-scopes", { scopes: CALENDAR_SCOPES });
-  await page.goto("/w");
+  await page.goto("/w/settings/mailboxes");
+  await expect(page.getByText("No mailboxes yet")).toBeVisible();
   const returned = googleReturned(page);
-  await page.getByRole("button", { name: "Connect Gmail" }).click();
+  await page.getByRole("button", { name: "Connect Gmail" }).first().click();
   await returned;
   await page.waitForLoadState("load");
   await expect(async () => {
@@ -92,7 +96,10 @@ test("the Calendar page connects Calendar afterwards", async () => {
   await page.waitForLoadState("load");
   await expect(async () => {
     await page.goto("/w/settings/mailboxes");
-    await expect(page.getByText("Suggest meeting times")).toBeVisible({
+    const calendar = page
+      .getByRole("listitem")
+      .filter({ has: page.getByText("Calendar", { exact: true }) });
+    await expect(calendar.getByText("Connected", { exact: true })).toBeVisible({
       timeout: PAGE_LOAD_MS,
     });
     await expect(connectRow(page)).toHaveCount(0, { timeout: PAGE_LOAD_MS });

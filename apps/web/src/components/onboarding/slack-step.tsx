@@ -10,11 +10,7 @@ import { ProviderMark } from "@/components/chat/sources/provider-mark";
 import { OnboardingFrame } from "@/components/onboarding/onboarding-frame";
 import { OnboardingHeader } from "@/components/onboarding/onboarding-header";
 import { SignedInAs } from "@/components/onboarding/signed-in-as";
-import {
-  startChatConnect,
-  startGmailConnectTo,
-} from "@/errors/show-error-toast";
-import { useWorkspaceFeatures } from "@/workspace-features/use-workspace-features";
+import { startChatConnect } from "@/errors/show-error-toast";
 
 export function SlackStep() {
   const { error } = useSearch({ strict: false });
@@ -24,7 +20,6 @@ export function SlackStep() {
   }, [navigate]);
   useChatConnectResult(error, clearError, WORKSPACE_PATHS.welcome);
   const connect = () => startChatConnect(CONNECTABLE, WORKSPACE_PATHS.welcome);
-  const { gmail } = useWorkspaceFeatures();
   return (
     <OnboardingFrame footer={<SignedInAs />}>
       <OnboardingHeader
@@ -47,19 +42,6 @@ export function SlackStep() {
           Encrypted at rest. Only your team can see your messages.
         </p>
       </div>
-      {gmail ? (
-        <div className="flex w-full items-center justify-between gap-3 border-t pt-7">
-          <p className="text-ink-faint text-xs">No Slack? Start with Gmail.</p>
-          <Button
-            className="h-7 px-2.5"
-            onClick={() => startGmailConnectTo(WORKSPACE_PATHS.inbox)}
-            size="mail"
-            variant="quiet"
-          >
-            Connect Gmail
-          </Button>
-        </div>
-      ) : null}
     </OnboardingFrame>
   );
 }

@@ -67,3 +67,58 @@ test("the browser sign-in page paints its frame without JavaScript", async ({
     page.getByRole("button", { name: "Sign in with Google" })
   ).toBeVisible();
 });
+
+test.describe("Google sign-in handoff", () => {
+  test.use({ javaScriptEnabled: true });
+
+  test("a new sign-in asks Google to return directly to the desktop handoff", async ({
+    page,
+  }) => {
+    await page.route("**/api/auth/sign-in/social?*", (route) =>
+      route.fulfill({ json: { redirect: true, url: "/desktop/return" } })
+    );
+    const request = page.waitForRequest("**/api/auth/sign-in/social?*");
+    await page.goto(
+      "/desktop/sign-in?client_id=electron&state=s&code_challenge=c&code_challenge_method=S256&flow=addAccount"
+    );
+    const signIn = await request;
+    expect(signIn.postDataJSON()).toEqual({
+      provider: "google",
+      callbackURL: "/desktop/return",
+      errorCallbackURL: "/desktop/return",
+    });
+    const query = new URL(signIn.url()).searchParams;
+    expect(Object.fromEntries(query)).toEqual({
+      client_id: "electron",
+      code_challenge: "c",
+      code_challenge_method: "S256",
+      state: "s",
+    });
+    await expect(
+      page.getByRole("heading", { name: "Opening Avazal" })
+    ).toBeVisible();
+  });
+
+  test("an already-issued connect callback hands off without linking Gmail", async ({
+    context,
+    page,
+    baseURL,
+  }) => {
+    const authRequests: string[] = [];
+    await page.route("**/api/auth/**", async (route) => {
+      authRequests.push(new URL(route.request().url()).pathname);
+      await route.abort();
+    });
+    await context.addCookies([
+      { name: "avazal.electron", value: "synthetic-handoff", url: baseURL },
+    ]);
+    await page.goto("/desktop/connect");
+    await expect(
+      page.getByRole("heading", { name: "Opening Avazal" })
+    ).toBeVisible();
+    await expect
+      .poll(async () => (await context.cookies()).map(({ name }) => name))
+      .not.toContain("avazal.electron");
+    expect(authRequests).toEqual([]);
+  });
+});

@@ -57,6 +57,7 @@ import {
   gmailCredentialFields,
   guardGmailRefreshWrites,
 } from "./connections/gmail-refresh-write";
+import { googleIdentity } from "./connections/google-identity";
 import { desktopLink } from "./desktop-link";
 import { rememberDeviceSession } from "./device-session";
 import { makeMemberResolver } from "./membership/ensure-membership";
@@ -329,6 +330,7 @@ const makeAuth = Effect.gen(function* () {
           ...chatProviders(config, run),
         ],
       }),
+      googleIdentity,
       membershipPlugin(memberLifecycle),
       multiSession(),
       oneTimeToken({
