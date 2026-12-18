@@ -1,19 +1,20 @@
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
-import { cn } from "@avazal/ui/lib/utils";
-import { Link } from "@tanstack/react-router";
+import { GithubLogoIcon } from "@phosphor-icons/react";
+import { LandingDownload } from "@/components/landing/landing-download";
 
-export function LandingActions({ size }: { readonly size: "sm" | "xl" }) {
-  const className = size === "sm" ? "px-3 text-label" : undefined;
-
+export function LandingActions() {
   return (
     <div className="flex items-center gap-2">
-      <Link className={cn(buttonVariants({ size }), className)} to="/download">
-        Download
-      </Link>
+      <LandingDownload />
       <a
-        className={cn(buttonVariants({ size, variant: "outline" }), className)}
+        className={buttonVariants({ size: "toolbar", variant: "ghost" })}
         href="https://github.com/charlietlamb/avazal"
       >
+        <GithubLogoIcon
+          aria-hidden="true"
+          data-icon="inline-start"
+          weight="fill"
+        />
         View source
       </a>
     </div>
