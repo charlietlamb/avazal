@@ -1,0 +1,95 @@
+name: avazal-self-host
+
+x-build: &build
+  context: ../..
+  dockerfile: infra/self-host/Dockerfile
+
+x-database: &database
+  DATABASE_URL: postgresql://avazal:${POSTGRES_PASSWORD:?Run infra/self-host/init.sh}@postgres:5432/avazal
+
+services:
+  postgres:
+    image: postgres:18.3-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: avazal
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run infra/self-host/init.sh}
+      POSTGRES_DB: avazal
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "avazal", "-d", "avazal"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    image: avazal-self-host-api
+    build:
+      <<: *build
+      target: api
+    environment: *database
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command:
+      - sh
+      - -ec
+      - bun run db:migrate && bun --cwd packages/ledger run db:migrate && bun --cwd packages/ledger run db:reproject
+
+  api:
+    image: avazal-self-host-api
+    build:
+      <<: *build
+      target: api
+    restart: unless-stopped
+    env_file: ../../.env.self-host
+    environment:
+      <<: *database
+      NODE_ENV: production
+      DEV_SANDBOX: "false"
+      AUTH_PASSWORD_SIGN_IN: "false"
+      WORKER_ENABLED: "true"
+      MAIL_LOCAL_SCHEDULES: "true"
+      BETTER_AUTH_URL: ${SITE_ORIGIN:?Set SITE_ORIGIN}
+      AUTH_TRUSTED_ORIGINS: ${SITE_ORIGIN:?Set SITE_ORIGIN}
+      API_ORIGIN: ${API_ORIGIN:?Set API_ORIGIN}
+      API_ORIGIN_ALIASES: ""
+      LEDGER_API_URL: ${API_ORIGIN:?Set API_ORIGIN}
+      LEDGER_BETTER_AUTH_URL: ${SITE_ORIGIN:?Set SITE_ORIGIN}
+      LEDGER_AUTH_TRUSTED_ORIGINS: ${SITE_ORIGIN:?Set SITE_ORIGIN}
+      LEDGER_DATABASE_URL: postgresql://avazal:${POSTGRES_PASSWORD:?Run infra/self-host/init.sh}@postgres:5432/avazal
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${API_PORT:-3003}:3003"
+    healthcheck:
+      test: ["CMD", "bun", "-e", "if (!(await fetch('http://127.0.0.1:3003/healthz/deep')).ok) process.exit(1)"]
+      interval: 10s
+      timeout: 8s
+      retries: 12
+      start_period: 20s
+
+  web:
+    build:
+      <<: *build
+      target: web
+    restart: unless-stopped
+    environment:
+      AUTH_SERVER_URL: http://api:3003
+      LEDGER_API_URL: http://api:3003
+      AUTH_TRUSTED_ORIGINS: ${SITE_ORIGIN:?Set SITE_ORIGIN}
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3005}:3005"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3005/').then(r => { if (!r.ok) process.exit(1) })"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  postgres:
