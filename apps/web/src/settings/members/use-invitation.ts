@@ -8,6 +8,12 @@ import { unwrap } from "@/lib/auth/auth-result";
 import { useSessionUser } from "@/lib/auth/auth-session-actions";
 import { invitationProblem } from "@/settings/members/invitation-problem";
 
+const ACTIVATION_FAILED = {
+  title: "Couldn't open your workspace",
+  description: "You've joined. Retry to open it.",
+  switchAccount: false,
+};
+
 const invitationQuery = (invitationId: string) =>
   queryOptions({
     queryKey: ["invitation", invitationId],
@@ -22,17 +28,9 @@ const invitationQuery = (invitationId: string) =>
 export function useInvitation(invitationId: string) {
   const email = useSessionUser()?.email ?? null;
   const query = useQuery(invitationQuery(invitationId));
-  const accept = useMutation({
-    mutationFn: async () => {
-      const { member } = await unwrap(
-        authClient.organization.acceptInvitation({ invitationId })
-      );
-      await unwrap(
-        authClient.organization.setActive({
-          organizationId: member.organizationId,
-        })
-      );
-    },
+  const activate = useMutation({
+    mutationFn: (organizationId: string) =>
+      unwrap(authClient.organization.setActive({ organizationId })),
     meta: INLINE_ERRORS,
     onSuccess: async () => {
       forgetUser();
@@ -40,20 +38,31 @@ export function useInvitation(invitationId: string) {
       window.location.assign(WORKSPACE_PATHS.chat);
     },
   });
+  const accept = useMutation({
+    mutationFn: () =>
+      unwrap(authClient.organization.acceptInvitation({ invitationId })),
+    meta: INLINE_ERRORS,
+    onSuccess: ({ member }) => activate.mutate(member.organizationId),
+  });
   const decline = useMutation({
     mutationFn: () =>
       unwrap(authClient.organization.rejectInvitation({ invitationId })),
     meta: INLINE_ERRORS,
     onSuccess: () => window.location.assign("/"),
   });
+  const organizationId = accept.data?.member.organizationId;
   const failed = query.error ?? accept.error ?? decline.error;
+  const accepting = accept.isPending || activate.isPending;
+  const problem = failed ? invitationProblem(failed, email) : null;
   return {
     invitation: query.data ?? null,
     loading: query.isPending,
-    accept: () => accept.mutate(),
-    decline: () => decline.mutate(),
-    accepting: accept.isPending,
+    accept: () =>
+      organizationId ? activate.mutate(organizationId) : accept.mutate(),
+    acceptLabel: activate.isError ? "Retry" : "Accept and join",
+    decline: organizationId ? undefined : () => decline.mutate(),
+    accepting,
     declining: decline.isPending,
-    problem: failed ? invitationProblem(failed, email) : null,
+    problem: activate.isError ? ACTIVATION_FAILED : problem,
   };
 }

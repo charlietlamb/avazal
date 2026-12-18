@@ -11,6 +11,7 @@ export interface InvitationSummary {
 }
 
 export function InvitationDetails({
+  acceptLabel,
   accepting,
   declining,
   invitation,
@@ -18,11 +19,12 @@ export function InvitationDetails({
   onDecline,
   problem,
 }: {
+  readonly acceptLabel: string;
   readonly accepting: boolean;
   readonly declining: boolean;
   readonly invitation: InvitationSummary;
   readonly onAccept: () => void;
-  readonly onDecline: () => void;
+  readonly onDecline?: (() => void) | undefined;
   readonly problem: InvitationProblem | null;
 }) {
   const pending = accepting || declining;
@@ -39,21 +41,23 @@ export function InvitationDetails({
         </p>
       ) : null}
       <div className="flex justify-end gap-2">
-        <Button
-          disabled={pending}
-          onClick={onDecline}
-          size="mail"
-          variant="quiet"
-        >
-          {declining ? "Declining…" : "Decline"}
-        </Button>
+        {onDecline ? (
+          <Button
+            disabled={pending}
+            onClick={onDecline}
+            size="mail"
+            variant="quiet"
+          >
+            {declining ? "Declining…" : "Decline"}
+          </Button>
+        ) : null}
         <Button
           disabled={pending}
           onClick={onAccept}
           size="mail"
           variant="brand"
         >
-          {accepting ? "Joining…" : "Accept and join"}
+          {accepting ? "Joining…" : acceptLabel}
         </Button>
       </div>
     </>

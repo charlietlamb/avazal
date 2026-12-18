@@ -7,5 +7,5 @@ export const Route = createFileRoute("/w/accept-invite/$invitationId")({
 
 function AcceptInviteRoute() {
   const { invitationId } = Route.useParams();
-  return <AcceptInvite invitationId={invitationId} />;
+  return <AcceptInvite invitationId={invitationId} key={invitationId} />;
 }
