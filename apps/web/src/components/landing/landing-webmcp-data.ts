@@ -1,29 +1,41 @@
 import { DOCS_URL } from "@avazal/schema/public/docs";
 import { SITE_ORIGIN } from "@avazal/schema/public/endpoints";
 import { HOME_DESCRIPTION, HOME_TITLE } from "@/lib/site/home-copy";
-import { MCP_GUIDE_URL, OPENAPI_URL } from "@/lib/site/public-site";
+import {
+  MCP_GUIDE_URL,
+  OPENAPI_URL,
+  WORKSPACE_API_DOCS_URL,
+} from "@/lib/site/public-site";
 
 const docsPage = (path: string) => new URL(path, DOCS_URL).href;
 
 const integrationDocs = {
   api: [
     {
-      title: "API reference",
-      url: docsPage("/api-reference/overview"),
+      title: "Workspace API reference",
+      url: WORKSPACE_API_DOCS_URL,
     },
-    { title: "Quickstart", url: docsPage("/quickstart") },
+    { title: "Ledger quickstart", url: docsPage("/quickstart") },
     { title: "OpenAPI specification", url: OPENAPI_URL },
   ],
   authentication: [
     {
       title: "Authentication and scopes",
-      url: docsPage("/authentication"),
+      url: new URL("/auth.md", SITE_ORIGIN).href,
     },
   ],
-  cli: [{ title: "CLI quickstart", url: docsPage("/cli") }],
+  cli: [
+    {
+      title: "macOS CLI and local MCP",
+      url: `${MCP_GUIDE_URL}#local-macos-clients`,
+    },
+  ],
   mcp: [
     { title: "Connect an agent", url: MCP_GUIDE_URL },
-    { title: "MCP tool catalogue", url: docsPage("/mcp-tools") },
+    {
+      title: "Workspace MCP toolsets",
+      url: `${MCP_GUIDE_URL}#workspace-toolsets`,
+    },
   ],
 } as const;
 

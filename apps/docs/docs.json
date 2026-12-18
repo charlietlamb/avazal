@@ -73,7 +73,9 @@
   },
   "redirects": [
     { "source": "/ledger-quickstart", "destination": "/quickstart" },
-    { "source": "/ledger-mcp", "destination": "/connect-mcp" }
+    { "source": "/ledger-mcp", "destination": "/connect-mcp" },
+    { "source": "/connect", "destination": "/connect-mcp" },
+    { "source": "/mcp-tools", "destination": "/connect-mcp" }
   ],
   "navbar": {
     "primary": {

@@ -56,6 +56,16 @@ test("API_ORIGIN and API_ORIGIN_ALIASES replace the defaults", async () => {
   ]);
 });
 
+test("an independent API does not inherit hosted aliases", async () => {
+  const config = await loaded({
+    API_ORIGIN: "https://api.self-hosted.example",
+    BETTER_AUTH_URL: "https://app.self-hosted.example",
+  });
+  expect(mcpAudiences(config)).toEqual([
+    "https://api.self-hosted.example/workspace/mcp",
+  ]);
+});
+
 test("an http web origin is an audience for the loopback stack", async () => {
   const config = await loaded({
     BETTER_AUTH_URL: "http://localhost:3005",
