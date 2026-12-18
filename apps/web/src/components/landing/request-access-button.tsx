@@ -1,37 +1,21 @@
 import { Button } from "@avazal/ui/components/buttons/button";
-import { cn } from "@avazal/ui/lib/utils";
 import { startGoogleSignIn } from "@/errors/show-error-toast";
 import { arrowRightGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
 
-const SIZE = {
-  sm: { label: "px-3 text-label", arrow: "px-2", icon: 14 },
-  xl: { label: "px-5", arrow: "px-3.5", icon: 16 },
-} as const;
-
-export function RequestAccessButton({
-  size,
-}: {
-  readonly size: keyof typeof SIZE;
-}) {
-  const style = SIZE[size];
+export function RequestAccessButton() {
   return (
     <Button
       className="group gap-0 px-0 transition-[background-color,scale] active:scale-97"
       onClick={startGoogleSignIn}
-      size={size}
+      size="sm"
     >
-      <span className={style.label}>Request access</span>
-      <span
-        className={cn(
-          "flex h-full items-center border-background/20 border-l",
-          style.arrow
-        )}
-      >
+      <span className="px-3 text-label">Request access</span>
+      <span className="flex h-full items-center border-background/20 border-l px-2">
         <Icon
           className="transition-transform duration-control ease-out group-hover:translate-x-0.5"
           glyph={arrowRightGlyph}
-          size={style.icon}
+          size={14}
         />
       </span>
     </Button>
