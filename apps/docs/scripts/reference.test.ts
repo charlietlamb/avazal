@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
 import { join, relative } from "node:path";
-import { DOCS_URL } from "@avazal/schema/public/docs";
+import { DOCS_URL, MCP_GUIDE_PATH } from "@avazal/schema/public/docs";
 import { Glob } from "bun";
 import { DOCS_ROOT, docsFiles } from "./reference";
 
@@ -12,6 +12,24 @@ describe("published docs", () => {
       expect(await readFile(file.path, "utf8")).toBe(file.content);
     });
   }
+
+  test("publishes the MCP guide and redirects older discovery links", async () => {
+    const config = await Bun.file(join(DOCS_ROOT, "docs.json")).json();
+    const guide = MCP_GUIDE_PATH.slice(1);
+    expect(config.navigation.tabs[0].groups).toContainEqual({
+      group: "MCP",
+      pages: [guide],
+    });
+    expect(await Bun.file(join(DOCS_ROOT, `${guide}.mdx`)).exists()).toBe(true);
+    expect(config.redirects).toEqual(
+      expect.arrayContaining(
+        ["/connect", "/mcp-tools", "/ledger-mcp"].map((source) => ({
+          source,
+          destination: MCP_GUIDE_PATH,
+        }))
+      )
+    );
+  });
 
   test("API Reference publishes only the generated Ledger spec", async () => {
     const config = JSON.parse(

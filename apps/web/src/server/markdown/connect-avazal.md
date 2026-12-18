@@ -5,10 +5,8 @@ description: Connect an MCP client or HTTP integration to an Avazal workspace wi
 
 # Connect Avazal
 
-Use this skill to connect an agent to Avazal for searching workspace context and working with messages, tasks, documents, or calendar events.
-
-1. For public product or integration questions, start with the [developer documentation](https://docs.avazal.com/llms.txt). No workspace credentials are needed.
-2. To access workspace data with MCP, add `https://api.avazal.com/workspace/mcp` to a client that supports Streamable HTTP and OAuth. Ask a workspace member to sign in and approve the minimum required scopes. Follow the [MCP connection guide](https://docs.avazal.com/connect) for client-specific configuration.
-3. For unattended HTTP integrations, have a workspace member create a scoped API key under **Settings → API keys**. Store it in a secret manager and follow the [quickstart](https://docs.avazal.com/quickstart) to confirm the identity and scopes with `me.get`.
-4. Read the [tool catalogue](https://docs.avazal.com/mcp-tools) or [API reference](https://docs.avazal.com/api-reference/overview) before acting. Start with reads and confirm externally visible changes, such as sending a message, with the user.
-5. On a 401, check credentials or reconnect. On a 403, check the workspace and granted scopes. See the [authentication guide](https://www.avazal.com/auth.md) for revocation instructions.
+1. For public questions, start with the [developer documentation](https://docs.avazal.com/llms.txt) or its credential-free MCP server at `https://docs.avazal.com/mcp`.
+2. For workspace data, connect over Streamable HTTP to `https://api.avazal.com/workspace/mcp` for hosted Avazal, or to `/workspace/mcp` on the self-hosted instance's public MCP/API origin. Follow OAuth discovery from that instance and have the member approve only the scopes needed. For unattended use, have the member create a scoped key in that Workspace's **Settings → API keys** and send it as a bearer credential. Check identity with `whoami` (workflow MCP) or `me.get` (HTTP).
+3. Read the [toolset guide](https://docs.avazal.com/connect-mcp#workspace-toolsets) and call `tools/list` to discover tools allowed by the credential. Use the default workflow tools to search or read messages, tasks, documents, files, and calendar data from connected sources. Add `?tools=operations` only if you want one tool per API operation. Confirm externally visible actions with the user before calling them.
+4. For organization activity and evidence, use [Ledger](https://docs.avazal.com/connect-mcp#connect-to-ledger) with its separate endpoint and credentials, not the Workspace key.
+5. On a `401`, check credentials or reconnect. On a `403`, check the selected instance and granted scopes. See the [authentication guide](https://www.avazal.com/auth.md) for revocation.
