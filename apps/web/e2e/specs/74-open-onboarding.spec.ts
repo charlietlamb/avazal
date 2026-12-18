@@ -3,6 +3,7 @@ import { chatSidebar } from "../chat";
 import { useFakeGoogleSignIn } from "../google-sign-in";
 import { expectHydrated } from "../hydration";
 import {
+  disconnectSlackOf,
   openGeneral,
   SLACK,
   SLACK_CONTROL,
@@ -130,6 +131,7 @@ test("a new Google identity without a plan retries Slack consent and returns to 
   await expect(chatSidebar(page)).toBeVisible();
   await expect(slackOnboarding(page)).toHaveCount(0);
   expect(await slackWorkspaceId(page)).toBe(workspace);
+  await disconnectSlackOf(page);
 });
 
 test("Slack setup does not wait on billing or an existing Gmail mailbox", async ({
