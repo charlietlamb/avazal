@@ -76,6 +76,7 @@ services:
       target: web
     restart: unless-stopped
     environment:
+      API_ORIGIN: ${API_ORIGIN:?Set API_ORIGIN}
       AUTH_SERVER_URL: http://api:3003
       LEDGER_API_URL: http://api:3003
       AUTH_TRUSTED_ORIGINS: ${SITE_ORIGIN:?Set SITE_ORIGIN}

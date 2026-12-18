@@ -4,7 +4,7 @@ Avazal is a workspace for Slack conversations and the work that comes out of the
 
 ## Use Avazal
 
-[Sign in to hosted Avazal](https://www.avazal.com/w) or [request hosted access](https://www.avazal.com/).
+[Sign in to hosted Avazal](https://www.avazal.com/w/chat) or [request hosted access](https://www.avazal.com/).
 
 ## Self-host
 
@@ -20,7 +20,7 @@ Fill in `.env.self-host` with your AWS resources, Google OAuth credentials and U
 docker compose --env-file .env.self-host -f infra/self-host/compose.yml up --build -d --wait
 ```
 
-Compose runs the database migrations before starting Avazal. Open [http://127.0.0.1:3005/w](http://127.0.0.1:3005/w) for a loopback preview, or your configured HTTPS web address on a server. Use **Continue with Google**, then follow the guide to connect Slack.
+Compose runs the database migrations before starting Avazal. Open [http://127.0.0.1:3005/w/chat](http://127.0.0.1:3005/w/chat) for a loopback preview, or your configured HTTPS web address on a server. Use **Continue with Google**, then follow the guide to connect Slack.
 
 ## Connect an MCP client
 
