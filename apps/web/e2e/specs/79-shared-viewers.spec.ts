@@ -19,7 +19,6 @@ const PRESENCE = {
     { name: "Maya Reed", image: null },
   ],
 };
-const FROM_LINK = /from=lst_/;
 const ALL_TAB = /^All items/;
 const RESOLVE = /\/v1\/shared\/objects\/lst_[^/]+$/;
 const EVENTS = /\/v1\/shared\/objects\/lst_[^/]+\/events$/;
@@ -109,9 +108,10 @@ test("a Slack Connect guest gets the full page, the partner chip, presence and t
   ).toBeEnabled();
   const pull = page.locator('[data-design="shared-pull-line"]');
   await expect(pull).toContainText("Made with Avazal");
-  await expect(
-    pull.getByRole("link", { name: "Request access" })
-  ).toHaveAttribute("href", FROM_LINK);
+  await expect(pull.getByRole("link", { name: "Get started" })).toHaveAttribute(
+    "href",
+    "/"
+  );
 });
 
 test("an Anyone-with-the-link visitor reads the list but cannot add or change anything", async ({

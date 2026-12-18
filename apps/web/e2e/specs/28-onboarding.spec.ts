@@ -9,7 +9,6 @@ const ROUTED_LOAD_MS = 20_000;
 const STAMP = Date.now();
 const GMAIL = `ona.${STAMP}@northwind.example`;
 const FIRST_THREAD = `Welcome aboard ${STAMP}`;
-const CARD_CONNECT = /^Connect Slack .+↵$/;
 const CONNECT_SLACK = /Connect Slack/;
 const PROVIDERS = "**/v1/chat/providers";
 
@@ -113,15 +112,33 @@ test.describe("with Slack configured", () => {
     await routeProviders([]);
   });
 
-  test("chat asks to connect Slack and has no dead switches", async () => {
+  test("chat still offers Slack setup after Gmail is connected", async () => {
     await page.goto("/w/chat");
     await expect(
-      page.getByRole("heading", { name: "Chat", exact: true })
+      page.getByRole("heading", { name: "Connect your Slack" })
     ).toBeVisible({ timeout: ROUTED_LOAD_MS });
     await expect(page.getByRole("switch")).toHaveCount(0);
     await expect(
-      page.getByRole("button", { name: CARD_CONNECT })
+      page.getByRole("button", { name: "Continue with Slack" })
     ).toBeVisible();
+  });
+
+  test("explicit mail, calendar, settings and chat links bypass Slack setup", async () => {
+    await page.goto("/w/inbox");
+    await expect(threadRow(page, FIRST_THREAD)).toBeVisible();
+
+    await page.goto("/w/calendar");
+    await expect(page.locator("[data-design=calendar-sidebar]")).toBeVisible();
+
+    await page.goto("/w/settings/mailboxes");
+    await expect(page.getByText(GMAIL, { exact: true })).toBeVisible();
+
+    await page.goto("/w/chat?view=search&q=onboarding");
+    await expect(page.locator("[data-design=chat-sidebar]")).toBeVisible();
+    await expect(page).toHaveURL(
+      (url) =>
+        url.pathname === "/w/chat" && url.searchParams.get("q") === "onboarding"
+    );
   });
 
   test("a refused Slack consent returns to chat with Slack copy and a retry", async () => {
@@ -136,7 +153,7 @@ test.describe("with Slack configured", () => {
       (url) => url.pathname === "/w/chat" && url.search === ""
     );
     await expect(
-      page.getByRole("heading", { name: "Chat", exact: true })
+      page.getByRole("heading", { name: "Connect your Slack" })
     ).toBeVisible();
   });
 });

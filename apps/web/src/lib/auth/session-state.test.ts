@@ -37,19 +37,26 @@ describe("sessionOf", () => {
     });
   });
 
-  test("is waitlisted when access answers 403 AccessPending or NoOrganization", async () => {
-    for (const tag of ["AccessPending", "NoOrganization"]) {
-      const refused = Response.json({ _tag: tag }, { status: 403 });
-      expect(
-        await sessionOf(Response.json(SIGNED_IN_BODY), answer(refused))
-      ).toEqual({ session: "waitlisted" });
-    }
+  test("keeps a signed-in identity without a workspace recoverable", async () => {
+    const refused = Response.json({ _tag: "NoOrganization" }, { status: 403 });
+    expect(
+      await sessionOf(Response.json(SIGNED_IN_BODY), answer(refused))
+    ).toEqual({ session: "noOrganization", userId: "u1" });
+  });
+
+  test("handles a session expiring between identity and workspace checks", async () => {
+    const expired = new Response(null, { status: 401 });
+    expect(
+      await sessionOf(Response.json(SIGNED_IN_BODY), answer(expired))
+    ).toEqual({ session: "signedOut" });
   });
 
   test("is signed in when access allows it or fails another way", async () => {
     const signedIn = { session: "signedIn" as const, userId: "u1" };
     for (const access of [
       Response.json({ ok: true }),
+      Response.json({ _tag: "AccessPending" }, { status: 403 }),
+      new Response(null, { status: 503 }),
       Response.json({ _tag: "FeatureOff" }, { status: 403 }),
       new Response("nope", { status: 403 }),
       null,

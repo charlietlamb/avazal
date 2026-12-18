@@ -5,16 +5,13 @@ import {
 } from "@avazal/accounts/organizations/member-rows";
 import { advisoryXactLock } from "@avazal/db/advisory-lock";
 import { workspaceSlug } from "@avazal/schema/workspace-slug";
-import { SLACK_SIGNIN_PROVIDER_ID } from "@avazal/slack/auth/scopes";
 import { Effect, Runtime } from "effect";
 import { runUnwrapped } from "../run-unwrapped";
 import {
-  accessApproved,
   autoJoinOrganizationId,
   type Db,
   findUser,
   type Reader,
-  signsInOnlyWith,
   teamOrganizationId,
 } from "./member-queries";
 import {
@@ -72,9 +69,6 @@ const settleMembership = async (
       userId,
       autoJoinLookupDomain(found)
     ),
-    guest:
-      (await signsInOnlyWith(tx, userId, SLACK_SIGNIN_PROVIDER_ID)) &&
-      !(await accessApproved(tx, userId)),
     teamOrganizationId: await teamOrganizationId(tx, userId),
   });
   switch (plan._tag) {
@@ -95,8 +89,6 @@ const settleMembership = async (
       });
       return created?.members[0];
     }
-    case "Guest":
-      return;
     default:
       return plan satisfies never;
   }

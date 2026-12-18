@@ -77,6 +77,7 @@ test("switching and closing mixed tabs selects the neighbour every time", async 
 
 test("Command-W advances to the next email tab and leaves an active tab after the last", async () => {
   const { window } = desktop;
+  await window.goto("app://avazal/w");
   const rows = window.locator("[data-thread]");
   await expect(rows.nth(1)).toBeVisible();
   const ids = await rows.evaluateAll((elements) =>

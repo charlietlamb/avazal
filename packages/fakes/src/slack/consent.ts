@@ -19,7 +19,7 @@ interface PendingCode {
 export interface ConsentState {
   readonly codes: Map<string, PendingCode>;
   consentingUser: string;
-  refuseNext: boolean;
+  refuseNext: string | null;
   readonly requests: ScopeRequest[];
 }
 
@@ -31,7 +31,7 @@ export interface ClientCredentials {
 export const makeConsentState = (consentingUser: string): ConsentState => ({
   codes: new Map(),
   consentingUser,
-  refuseNext: false,
+  refuseNext: null,
   requests: [],
 });
 
@@ -59,10 +59,7 @@ export const authorize = (
   const botScopes = flow === "oauth" ? scopesOf(url, "scope") : [];
   const userScope = scopesOf(url, flow === "oauth" ? "user_scope" : "scope");
   consent.requests.push({ scope: botScopes, userScope });
-  if (consent.refuseNext) {
-    consent.refuseNext = false;
-    redirect.searchParams.set("error", "access_denied");
-  } else {
+  if (consent.refuseNext === null) {
     const code = `fake-code-${consent.requests.length}`;
     consent.codes.set(code, {
       botScopes,
@@ -74,6 +71,9 @@ export const authorize = (
       userId: consent.consentingUser,
     });
     redirect.searchParams.set("code", code);
+  } else {
+    redirect.searchParams.set("error", consent.refuseNext);
+    consent.refuseNext = null;
   }
   redirect.searchParams.set("state", url.searchParams.get("state") ?? "");
   return Response.redirect(redirect.toString(), 302);

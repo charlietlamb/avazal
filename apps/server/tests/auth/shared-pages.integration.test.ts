@@ -14,17 +14,15 @@ import {
 } from "@avazal/db/schema";
 import { seedOrganization } from "@avazal/db/testing/fixtures";
 import { DEFAULT_WORKSPACE } from "@avazal/fakes/slack/workspace/default-workspace";
-import { Authentication } from "@avazal/schema/api/authentication";
-import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
-import { HttpApi } from "@effect/platform";
 import { and, eq, like } from "drizzle-orm";
 import { Effect } from "effect";
 import { apiClient } from "../api-client";
 import { ChatApiHarness } from "../chat/chat-read-harness";
 import { json, SLACK } from "../chat/chat-write-harness";
 import { authSession } from "../worker/worker-harness";
+import { post } from "./membership-harness";
 import {
   ingested,
   joinedLaunch,
@@ -38,26 +36,6 @@ import {
 import { signedInWithSlack } from "./slack-signin-harness";
 
 const LIST_METHOD = /^(lists|files|slackLists)\./;
-
-const PATH_PARAM = /:[A-Za-z]+/g;
-
-const authenticatedRoutes = () => {
-  const routes: { readonly method: string; readonly path: string }[] = [];
-  HttpApi.reflect(AvazalApi, {
-    onGroup: () => undefined,
-    onEndpoint: ({ endpoint, middleware }) => {
-      if ([...middleware].some((tag) => tag.key === Authentication.key)) {
-        routes.push({
-          method: endpoint.method,
-          path: endpoint.path.replaceAll(PATH_PARAM, "x"),
-        });
-      }
-    },
-  });
-  return routes;
-};
-
-const orgRoutes = authenticatedRoutes();
 
 const LARGE_LIST = 400;
 
@@ -626,7 +604,7 @@ it.live(ChatApiHarness, 180_000)("shared pages", (it) => {
   );
 
   it.effect(
-    "SP-07 a Slack guest of the team, signed in but with no org, gets request access",
+    "SP-07 a signed-in Slack guest without channel access gets the request card",
     () =>
       Effect.gen(function* () {
         const setup = yield* sharedWorkspace("spguest");
@@ -816,7 +794,7 @@ it.live(ChatApiHarness, 180_000)("shared pages", (it) => {
   );
 
   it.effect(
-    "a guest is rejected on every org route while their channel's list stays open",
+    "a guest uses their own workspace but cannot reach the host workspace beyond their shared channel",
     () =>
       Effect.gen(function* () {
         const setup = yield* sharedWorkspace("sporg");
@@ -827,25 +805,29 @@ it.live(ChatApiHarness, 180_000)("shared pages", (it) => {
         );
 
         yield* joinedLaunch(setup, setup.partner);
-        const answers = yield* Effect.forEach(orgRoutes, (route) =>
-          Effect.map(
-            partner.call(route.path, {
-              method: route.method,
-              ...(route.method === "GET" ? {} : { body: "{}" }),
-            }),
-            (answer) => ({ route: `${route.method} ${route.path}`, answer })
-          )
+        const workspaces = yield* partner.call("/v1/chat/workspaces");
+        const foreign = yield* partner.call(
+          `/v1/chat/workspaces/${setup.workspaceId}/conversations`
+        );
+        const switched = yield* post(
+          partner.browser,
+          "/api/auth/organization/set-active",
+          { organizationId: setup.organizationId }
         );
         const page = yield* resolve(partner.call, `lst_${setup.secret}`);
+        const outside = yield* resolve(partner.call, `lst_${setup.list}`);
 
-        expect(orgRoutes.length).toBeGreaterThan(100);
-        expect(
-          answers
-            .filter(({ answer }) => answer.status < 400)
-            .map(({ route }) => route)
-        ).toEqual([]);
-        expect(leaks(answers, "Layoff plan", "Launch todo")).toEqual([]);
-        expect(page.body).toMatchObject({ _tag: "List" });
+        expect(workspaces).toEqual({ status: 200, body: [] });
+        expect(foreign.status).toBe(404);
+        expect(switched.status).toBe(403);
+        expect(leaks([foreign, outside], "Layoff plan", "Launch todo")).toEqual(
+          []
+        );
+        expect(page.body).toMatchObject({
+          _tag: "List",
+          viewer: { _tag: "Guest" },
+        });
+        expect(outside.body).toMatchObject({ state: "request" });
       }).pipe(Effect.scoped)
   );
 });

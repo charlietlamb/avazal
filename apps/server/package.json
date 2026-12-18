@@ -10,7 +10,7 @@
     "typecheck": "case \"$NODE_OPTIONS\" in *max-old-space-size*) ;; *) export NODE_OPTIONS=\"$NODE_OPTIONS --max-old-space-size=4096\" ;; esac; tsc --project tsconfig.json --noEmit --checkers 1",
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'",
     "billing:create-user-entities": "bun scripts/create-user-entities.ts",
-    "billing:grant-access": "bun scripts/grant-access.ts",
+    "access:review-resource-requests": "bun scripts/review-resource-access-requests.ts",
     "chat:resync-members": "bun scripts/resync-members.ts",
     "chat:membership-diagnostic": "bun scripts/slack-membership/diagnose.ts",
     "perf:sync": "bash scripts/perf/sync-lane.sh",

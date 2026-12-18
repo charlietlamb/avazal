@@ -64,14 +64,13 @@ describe("AutumnBilling.entitled", () => {
 });
 
 describe("AutumnBilling without a secret key", () => {
-  test("every workspace has access and every entitlement, nothing is tracked and there is no account", async () => {
+  test("every entitlement is enabled, nothing is tracked and there is no account", async () => {
     const result = await Effect.runPromise(
       Effect.gen(function* () {
         const billing = yield* Billing;
         const customer = { id: "org_unconfigured" };
         return {
           entitled: yield* billing.entitled(customer, "change_requests"),
-          access: yield* billing.hasAccess(customer),
           registered: yield* billing.register(customer),
           tracked: yield* billing.track(customer, "emails"),
           account: yield* Effect.flip(billing.account(customer)),
@@ -97,7 +96,6 @@ describe("AutumnBilling without a secret key", () => {
     );
     expect(result).toEqual({
       entitled: true,
-      access: true,
       registered: undefined,
       tracked: undefined,
       account: new BillingUnavailable({ reason: "Autumn is not configured" }),

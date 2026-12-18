@@ -167,6 +167,10 @@ const ROUTES: ControlRoutes<SlackFake, { readonly fake: SlackFakeShape }> = {
     const { user } = (await request.json()) as { readonly user: string };
     return run(fake.grantToken(user));
   },
+  "POST /refuse-consent": async ({ fake, run, url }) => {
+    await run(fake.refuseConsent(url.searchParams.get("error") ?? undefined));
+    return "ok";
+  },
   "POST /consent-as": async ({ fake, request, run }) => {
     const { user } = (await request.json()) as { readonly user: string };
     await run(fake.consentAs(user));

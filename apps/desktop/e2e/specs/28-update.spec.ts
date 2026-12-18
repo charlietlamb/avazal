@@ -188,9 +188,9 @@ const restartInto = async (desktop: Desktop, version: string) => {
 const reopen = async () => {
   await stopInstalled();
   const desktop = await launchLogged();
-  await expect(desktop.window.locator("[data-design=sidebar]")).toBeVisible({
-    timeout: RELAUNCH_MS,
-  });
+  await expect(
+    desktop.window.locator("[data-design=sidebar], [data-design=chat-sidebar]")
+  ).toBeVisible({ timeout: RELAUNCH_MS });
   return desktop;
 };
 

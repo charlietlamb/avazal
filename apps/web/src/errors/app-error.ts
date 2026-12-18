@@ -1,6 +1,5 @@
 import { ChatRejected } from "@avazal/schema/chat/api/chat";
 import {
-  AccessPending,
   NoOrganization,
   RateLimited,
   ReconnectRequired,
@@ -40,7 +39,6 @@ export const AppError = Schema.Union(
   plain("BadRequest"),
   plain("Conflict"),
   plain("NoOrganization"),
-  plain("AccessPending"),
   plain("FeatureOff"),
   plain("ReconnectRequired"),
   plain("NoMailbox"),
@@ -87,7 +85,6 @@ const decodeKnown = Schema.decodeUnknownOption(
       message: Schema.optional(Schema.String),
     }),
     NoOrganization,
-    AccessPending,
     FeatureOff,
     ReconnectRequired,
     RateLimited,

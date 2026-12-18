@@ -35,6 +35,7 @@ test("the native menu mirrors the keymap and runs the same commands", async () =
 
 test("⌘W closes the open thread tab, not the window", async () => {
   const { window, app } = desktop;
+  await window.goto("app://avazal/w");
   await window.locator("[data-thread]").first().click();
   await expect(window).toHaveURL(THREAD_URL);
   await window.keyboard.press("Meta+w");

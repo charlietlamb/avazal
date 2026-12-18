@@ -9,8 +9,12 @@ import { Effect, Schema } from "effect";
 import { makeFetch } from "../../src/app";
 import { withRetryAfter } from "../../src/http/retry-after";
 import { ApiHarness, apiClient } from "../api-client";
-import { withhold } from "../test-billing";
-import { API_ORIGIN, authSession } from "../worker/worker-harness";
+import { withhold, withholdWorkspaceFeatures } from "../test-billing";
+import {
+  API_ORIGIN,
+  authSession,
+  signUpAsOwner,
+} from "../worker/worker-harness";
 
 const READ = ["messages:read", "search:read", "documents:read"];
 
@@ -76,9 +80,14 @@ const withDb = <A>(run: (db: Database["Type"]) => Promise<A>) =>
   Effect.flatMap(Database, (db) => Effect.promise(() => run(db)));
 
 it.live(ApiHarness, 90_000)("agent access", (it) => {
-  it.effect("an api key authenticates as the member with its scopes", () =>
+  it.effect("an API key authenticates with its scopes without a plan", () =>
     Effect.gen(function* () {
-      const call = yield* owner("agent-me@agents.test");
+      const {
+        session,
+        owner: { organizationId },
+      } = yield* signUpAsOwner("agent-me");
+      yield* withholdWorkspaceFeatures(organizationId);
+      const call = yield* apiClient(session);
       const key = yield* createKey(call);
       const rpc = yield* machine;
 

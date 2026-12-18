@@ -211,14 +211,6 @@ const makeAuth = Effect.gen(function* () {
       ),
     organizationHooks: {
       ...membershipHooks(memberLifecycle),
-      beforeCreateInvitation: async ({ organization: org }) => {
-        if (!(await run(billing.hasAccess({ id: org.id })))) {
-          throw new APIError("FORBIDDEN", {
-            code: "ACCESS_PENDING",
-            message: "Invites open once your workspace is approved",
-          });
-        }
-      },
       afterCreateOrganization: async ({ organization: org, user }) => {
         await run(
           billing.register({

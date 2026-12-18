@@ -129,9 +129,9 @@ export const makeOperations = (state: FakeState): SlackFakeOperations => {
       configure(() => {
         state.consent.consentingUser = userId;
       }),
-    refuseConsent: () =>
+    refuseConsent: (error = "access_denied") =>
       configure(() => {
-        state.consent.refuseNext = true;
+        state.consent.refuseNext = error;
       }),
     scopeRequests: () => Effect.sync(() => [...state.consent.requests]),
     revoke: (userId) => emitting((now) => revokeUser(workspace, now, userId)),

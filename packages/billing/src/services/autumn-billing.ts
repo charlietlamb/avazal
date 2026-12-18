@@ -8,18 +8,7 @@ import {
   HttpClientRequest,
   HttpClientResponse,
 } from "@effect/platform";
-import {
-  Cache,
-  Clock,
-  Duration,
-  Effect,
-  Exit,
-  Fiber,
-  Layer,
-  Option,
-  Schedule,
-  Schema,
-} from "effect";
+import { Duration, Effect, Layer, Option, Schedule, Schema } from "effect";
 import {
   Billing,
   type BillingCustomer,
@@ -57,12 +46,6 @@ type AutumnTotals = typeof AutumnTotals.Type;
 
 const USAGE_RANGE = "30d";
 
-const ACCESS_STATUSES: ReadonlySet<string> = new Set(["active", "trialing"]);
-const ACCESS_CACHE_CAPACITY = 10_000;
-const GRANT_REVALIDATE_AFTER = Duration.minutes(5);
-const GRANTED_TTL = Duration.hours(1);
-const PENDING_TTL = Duration.seconds(15);
-const FAILED_TTL = Duration.seconds(30);
 const AUTUMN_TIMEOUT = Duration.millis(2500);
 
 const TRACK_RETRY = Schedule.exponential("200 millis").pipe(
@@ -83,20 +66,6 @@ export const accountOf = (
         : { feature, used: balance.usage, limit: balance.included_usage };
     }),
   };
-};
-
-export const grantsAccess = (customer: AutumnCustomer) =>
-  customer.products.some(({ status }) => ACCESS_STATUSES.has(status)) ||
-  Object.keys(customer.features).length > 0;
-
-const outlivingCaller = <A, E>(lookup: Effect.Effect<A, E>) =>
-  Effect.flatMap(Effect.forkDaemon(lookup), Fiber.join);
-
-const accessTtl = (exit: Exit.Exit<boolean, unknown>) => {
-  if (Exit.isFailure(exit)) {
-    return FAILED_TTL;
-  }
-  return exit.value ? GRANTED_TTL : PENDING_TTL;
 };
 
 export const AutumnBillingLive = Layer.effect(
@@ -188,44 +157,6 @@ export const AutumnBillingLive = Layer.effect(
         Effect.annotateLogs({ organizationId: customer.id })
       );
 
-    const access = yield* Cache.makeWith({
-      capacity: ACCESS_CACHE_CAPACITY,
-      lookup: (id: string) =>
-        getOrCreate({ id }).pipe(Effect.map(grantsAccess)),
-      timeToLive: accessTtl,
-    });
-
-    const revalidate = (id: string) =>
-      Effect.all([access.entryStats(id), Clock.currentTimeMillis]).pipe(
-        Effect.flatMap(([stats, now]) =>
-          Option.exists(
-            stats,
-            ({ loadedMillis }) =>
-              now - loadedMillis >= Duration.toMillis(GRANT_REVALIDATE_AFTER)
-          )
-            ? Effect.forkDaemon(
-                access
-                  .refresh(id)
-                  .pipe(Effect.catchAll(() => access.set(id, true)))
-              )
-            : Effect.void
-        )
-      );
-
-    const hasAccess = (customer: BillingCustomer) =>
-      outlivingCaller(access.get(customer.id)).pipe(
-        Effect.tap((granted) =>
-          granted ? revalidate(customer.id) : Effect.void
-        ),
-        Effect.catchAll((error) =>
-          Effect.logWarning(
-            "access check failed, letting the request through"
-          ).pipe(Effect.annotateLogs({ error: error._tag }), Effect.as(true))
-        ),
-        Effect.withSpan("Billing.hasAccess"),
-        Effect.annotateLogs({ organizationId: customer.id })
-      );
-
     const entitled = yield* makeAutumnEntitlements(http);
 
     const register = (customer: BillingCustomer) =>
@@ -240,6 +171,6 @@ export const AutumnBillingLive = Layer.effect(
         Effect.annotateLogs({ organizationId: customer.id })
       );
 
-    return Billing.of({ track, account, entitled, hasAccess, register });
+    return Billing.of({ track, account, entitled, register });
   })
 );

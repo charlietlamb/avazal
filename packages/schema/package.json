@@ -11,7 +11,7 @@
     "./access/level": "./src/access/level.ts",
     "./access/object-ref": "./src/access/object-ref.ts",
     "./access/org-permissions": "./src/access/org-permissions.ts",
-    "./access/requests": "./src/access/requests.ts",
+    "./access/resource-requests": "./src/access/resource-requests.ts",
     "./assistant/*": "./src/assistant/*.ts",
     "./slack/*": "./src/slack/*.ts",
     "./shared/api": "./src/shared/api.ts",

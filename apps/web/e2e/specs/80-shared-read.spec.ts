@@ -8,7 +8,6 @@ const RUN_ID = "arun_R0EXPORT";
 const SIGNED_OUT = { cookies: [], origins: [] };
 const FILES_URL = /\/w\/files\?.*document=doc_F0CANVAS/;
 const AGENTS_URL = /\/w\/agents\?.*run=arun_R0EXPORT/;
-const FROM_DOC = /from=doc_F0CANVAS/;
 const RUN_META = /^Run by Priya Raman · .+ · 2m$/;
 const DOC_META =
   /^Charlie Lamb · Edited 2 hours ago · Snapshot from \d{1,2}:\d{2} [AP]M$/;
@@ -147,8 +146,8 @@ test.describe("signed out, anyone with the link", () => {
     await expect(
       page
         .locator('[data-design="shared-pull-line"]')
-        .getByRole("link", { name: "Request access" })
-    ).toHaveAttribute("href", FROM_DOC);
+        .getByRole("link", { name: "Get started" })
+    ).toHaveAttribute("href", "/");
     await expect(page).toHaveURL(`/o/${DOC_ID}`);
   });
 

@@ -15,8 +15,12 @@ test("the session survives a relaunch and sign-out ends it", async ({
   await first.app.close();
 
   const second = await launchDesktop(userData);
-  await expect(second.window.locator("[data-design=sidebar]")).toBeVisible();
-  await second.window.locator("[data-design=user]").click();
+  await expect(
+    second.window.locator("[data-design=chat-sidebar]")
+  ).toBeVisible();
+  await second.window
+    .getByRole("button", { name: "Account and status" })
+    .click();
   await second.window.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(second.window.getByRole("button", SIGN_IN)).toBeVisible();
   const stream = await second.window.evaluate(async () =>

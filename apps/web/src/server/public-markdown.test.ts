@@ -51,7 +51,7 @@ test.each([
   ["/contact", "mailto:hello@avazal.com"],
   ["/developers", "https://docs.avazal.com/connect-mcp"],
   ["/auth", "own deployment's public MCP/API origin"],
-  ["/pricing", "## Request access"],
+  ["/pricing", "## Get started"],
   ["/download", "About This Mac"],
   ["/privacy", "full privacy policy"],
   ["/terms", "full Terms of Service"],

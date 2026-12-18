@@ -5,7 +5,7 @@ import {
   HttpApiMiddleware,
 } from "@effect/platform";
 import { Record, Schema } from "effect";
-import { AccessPending, NoOrganization } from "../errors";
+import { NoOrganization } from "../errors";
 import { CurrentMember } from "../principal";
 import {
   FEATURES_OFF,
@@ -18,7 +18,6 @@ import { Authentication } from "./authentication";
 const FeatureAccessFailure = Schema.Union(
   HttpApiError.Unauthorized,
   NoOrganization,
-  AccessPending,
   FeatureOff
 );
 

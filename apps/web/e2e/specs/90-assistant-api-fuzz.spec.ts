@@ -411,11 +411,7 @@ const requestAccess: Action = async (fuzz) => {
   const outcome = await call(fuzz, {
     method: "POST",
     path: "/v1/access/requests",
-    body: {
-      email: fuzz.rng.pick([...HOSTILE, "a+b@bücher.example", "A@ACME.TEST "]),
-      ...(fuzz.rng.chance(0.5) ? { via: fuzz.rng.pick(FORGED) } : {}),
-      ...(fuzz.rng.chance(0.5) ? { from: fuzz.rng.pick(FORGED) } : {}),
-    },
+    body: { sourceObjectId: fuzz.rng.pick([...FORGED, ...HOSTILE]) },
   });
   return `access ${outcome.status}`;
 };

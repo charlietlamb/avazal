@@ -7,6 +7,7 @@ export * from "@avazal/accounts/tables/users";
 export * from "@avazal/accounts/tables/verifications";
 export * from "../access/events";
 export * from "../access/grants";
+export * from "../access/resource-access-requests";
 export * from "../agents/agent-threads";
 export * from "../agents/artifacts";
 export * from "../agents/asks";

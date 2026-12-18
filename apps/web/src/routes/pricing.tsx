@@ -28,7 +28,7 @@ function Pricing() {
         {PRICING_ACCESS_DETAILS}
       </p>
       <Link className={buttonVariants({ size: "xl" })} to="/">
-        Request access
+        Get started
       </Link>
     </LandingFrame>
   );

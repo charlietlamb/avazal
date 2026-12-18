@@ -24,10 +24,7 @@ import { addPublicErrorCode } from "../public/error-code";
 import type { makePublicApp } from "../public/public-api";
 import { WorkspaceFeaturesLive } from "../workspace-features/workspace-features";
 import { AccessApiLive } from "./access/access";
-import {
-  AccessRequestsApiLive,
-  PendingAuthenticationLive,
-} from "./access-requests";
+import { ResourceAccessRequestsApiLive } from "./access/resource-requests";
 import { AgentAppsApiLive } from "./agents/apps";
 import { AgentArtifactsApiLive } from "./agents/artifacts";
 import { AgentConnectionsApiLive } from "./agents/connections";
@@ -119,8 +116,8 @@ const GroupsLive = Layer.mergeAll(
   TriggersApiLive,
   AmbientApiLive,
   AssistantApiLive,
-  AccessRequestsApiLive,
   AccessApiLive,
+  ResourceAccessRequestsApiLive,
   SharedApiLive,
   SharedListsApiLive,
   BillingApiLive,
@@ -166,7 +163,6 @@ const ApiLive = Layer.mergeAll(
       Layer.mergeAll(
         AuthenticationLive,
         FeatureAccessLive,
-        PendingAuthenticationLive,
         PrincipalAuthenticationLive
       )
     ),

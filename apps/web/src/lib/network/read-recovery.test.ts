@@ -46,7 +46,6 @@ describe("read access recovery", () => {
 
   test("shared access gates redact both API and directly thrown failures", () => {
     for (const _tag of [
-      "AccessPending",
       "NoOrganization",
       "FeatureOff",
       "ReconnectRequired",

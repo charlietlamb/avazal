@@ -6,7 +6,7 @@ import {
 import { Schema } from "effect";
 import { AgentScope } from "../agents/agent-scopes";
 import { AskAction } from "../agents/runs/events";
-import { AccessPending, RateLimited } from "../errors";
+import { RateLimited } from "../errors";
 import { CurrentMember } from "../principal";
 import { API_KEY_EXAMPLE } from "./endpoints";
 
@@ -50,7 +50,6 @@ export class AgentAuthentication extends HttpApiMiddleware.Tag<AgentAuthenticati
     failure: Schema.Union(
       KeyRequired,
       RateLimited,
-      AccessPending,
       ScopeRequired,
       OutsideRun,
       ToolNotGranted,

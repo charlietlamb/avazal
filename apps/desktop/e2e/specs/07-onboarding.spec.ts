@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { useFakeGoogleSignIn } from "../../../web/e2e/google-sign-in";
+import { expectHydrated } from "../../../web/e2e/hydration";
+import { gmailControl } from "../../../web/e2e/support";
 import {
   type BrowserSignIn,
   type Desktop,
@@ -7,30 +10,21 @@ import {
   signInDesktop,
 } from "../desktop";
 
-const HOUR_MS = 3_600_000;
-const SYNC_TIMEOUT_MS = 45_000;
-const STAMP = Date.now();
-const GMAIL = `rae.${STAMP}@northwind.example`;
-const FIRST_THREAD = `Desktop welcome ${STAMP}`;
-const RETURN_URL = /\/desktop\/return\?next=/;
 const WAITING = "Finish signing in in your browser, then come back here.";
-
-const gmailControl = (path: string, body: unknown) =>
-  fetch(`${process.env.E2E_GMAIL_CONTROL_URL}${path}`, {
-    method: "POST",
-    body: JSON.stringify(body),
-  });
+const SLACK_SETUP = "Connect your Slack";
 
 const asFreshUser: BrowserSignIn = async (page, origin) => {
-  const signedUp = await page.request.post(`${origin}/api/auth/sign-up/email`, {
-    headers: { origin },
-    data: {
-      email: `rae.${STAMP}@avazal.test`,
-      password: "correct-horse-battery-staple",
-      name: "Rae Desktop",
-    },
+  await useFakeGoogleSignIn(
+    page,
+    `desktop.${Date.now()}+waitlist@onboarding.test`
+  );
+  await page.goto(`${origin}/w/chat`);
+  const google = page.getByRole("button", { name: "Continue with Google" });
+  await expectHydrated(google, 60_000);
+  await google.click();
+  await expect(page.getByRole("heading", { name: SLACK_SETUP })).toBeVisible({
+    timeout: 30_000,
   });
-  expect(signedUp.status()).toBe(200);
 };
 
 let desktop: Desktop;
@@ -65,43 +59,22 @@ test("a failed sign-in callback is reported in the window, not only as a notific
   ).toBeVisible();
 });
 
-test("a fresh account signs in, connects Gmail through the browser and sees its first thread", async ({
+test("a fresh Google identity hands off to desktop Slack setup without connecting Gmail", async ({
   browser,
 }) => {
-  await gmailControl("/deliver", {
-    subject: FIRST_THREAD,
-    from: "Maya Chen <maya@harborlight.example>",
-    text: "Could you send over the signed order form by Friday?",
-    labelIds: ["INBOX", "UNREAD"],
-    internalDate: Date.now() - HOUR_MS,
-  });
-  await signInDesktop(desktop, browser, asFreshUser);
-  const { window, nextExternalUrl, openDeepLink } = desktop;
-  await expect(window).toHaveURL(
-    (url) => url.protocol === "app:" && url.pathname === "/"
+  test.skip(
+    !process.env.E2E_SLACK_CONTROL_URL,
+    "needs the Slack fake (E2E_SLACK_PORT)"
   );
-  const connect = window.getByRole("button", { name: "Connect Gmail" });
-  await expect(connect).toHaveCount(1);
-
-  await gmailControl("/sign-in-as", { email: GMAIL });
-  await connect.click();
-  const linkUrl = await nextExternalUrl();
-  expect(linkUrl).toContain("/api/auth/desktop/link?ticket=");
-  const context = await browser.newContext();
-  const page = await context.newPage();
-  await page.goto(linkUrl, { waitUntil: "commit" });
-  await page.waitForURL(RETURN_URL, { waitUntil: "commit" });
-  const next = new URL(page.url()).searchParams.get("next") ?? "";
-  await context.close();
-  await openDeepLink(deepLink(`open?path=${encodeURIComponent(next)}`));
-
-  await expect(async () => {
-    await window.reload();
-    await expect(
-      window.locator("[data-thread]").filter({ hasText: FIRST_THREAD })
-    ).toBeVisible({ timeout: 3000 });
-  }).toPass({ timeout: SYNC_TIMEOUT_MS });
+  const { window } = desktop;
+  const setup = window.getByRole("heading", { name: SLACK_SETUP });
+  await signInDesktop(desktop, browser, asFreshUser, setup);
+  await expect(
+    window.getByRole("button", { name: "Continue with Slack" })
+  ).toBeVisible();
   await expect(
     window.getByRole("button", { name: "Connect Gmail" })
   ).toHaveCount(0);
+  await window.reload();
+  await expect(setup).toBeVisible();
 });

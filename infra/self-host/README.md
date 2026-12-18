@@ -35,7 +35,7 @@ docker compose --env-file .env.self-host -f infra/self-host/compose.yml up --bui
 curl --fail http://127.0.0.1:3003/healthz/deep
 ```
 
-Open `<SITE_ORIGIN>/w/chat` and continue with Google. On a fresh database, a new user who signs up owns the workspace created for them. The first sign-in does not claim the whole instance. Hosted access approval does not apply. Anyone eligible under your Google OAuth app and network settings can sign up for their own workspace. Once you connect Slack, eligible members of that Slack workspace can also sign in with Slack and join the linked workspace. For a private instance, restrict network access and configure Google consent before inviting users. Password and demo sign-in are disabled.
+Open `<SITE_ORIGIN>/w/chat` and continue with Google. On a fresh database, a new user who signs up owns the workspace created for them. The first sign-in does not claim the whole instance. Anyone eligible under your Google OAuth app and network settings can sign up for their own workspace. Once you connect Slack, eligible members of that Slack workspace can also sign in with Slack and join the linked workspace. For a private instance, restrict network access and configure Google consent before inviting users. Password and demo sign-in are disabled.
 
 ## Connect Slack
 

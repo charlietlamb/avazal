@@ -2,14 +2,12 @@ import { joinableDomain } from "../organizations/email-domain";
 
 export interface MembershipFacts {
   readonly domainOrganizationId: string | undefined;
-  readonly guest: boolean;
   readonly teamOrganizationId: string | undefined;
 }
 
 export type MembershipPlan =
   | { readonly _tag: "Join"; readonly organizationId: string }
-  | { readonly _tag: "Create" }
-  | { readonly _tag: "Guest" };
+  | { readonly _tag: "Create" };
 
 export interface NewUser {
   readonly email: string;
@@ -25,7 +23,7 @@ export const planMembership = (facts: MembershipFacts): MembershipPlan => {
   if (joinable) {
     return { _tag: "Join", organizationId: joinable };
   }
-  return facts.guest ? { _tag: "Guest" } : { _tag: "Create" };
+  return { _tag: "Create" };
 };
 
 const WHITESPACE = /\s+/;

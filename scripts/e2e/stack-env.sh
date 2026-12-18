@@ -16,6 +16,7 @@ stack_env() {
   export BETTER_AUTH_SECRET="e2e-secret-e2e-secret-e2e-secret-e2e"
   export BETTER_AUTH_URL="http://$WEB_HOST:$WEB_PORT"
   export AUTH_SERVER_URL="http://${API_HOST:-127.0.0.1}:$SERVER_PORT"
+  export E2E_DESKTOP_API_URL="http://127.0.0.1:$SERVER_PORT"
   export AUTH_TRUSTED_ORIGINS="http://$WEB_HOST:$WEB_PORT"
   export AUTH_PASSWORD_SIGN_IN=true
   if [ "${AVAZAL_PREVIEW:-false}" = true ]; then
@@ -130,7 +131,8 @@ start_slack_fake() {
 }
 
 start_server() {
-  offline bun run "$STACK_ROOT/apps/server/src/server.ts" </dev/null >"$1/server.log" 2>&1 &
+  offline bun run --preload "$STACK_ROOT/scripts/e2e/server-fetch.mjs" \
+    "$STACK_ROOT/apps/server/src/server.ts" </dev/null >"$1/server.log" 2>&1 &
 }
 
 start_web() {
@@ -141,7 +143,7 @@ start_web() {
     runtime="$(command -v node || command -v bun)"
     (cd "$STACK_ROOT/apps/web" && HOST=127.0.0.1 PORT="$WEB_PORT" exec env ${OFFLINE_ENV[@]+"${OFFLINE_ENV[@]}"} "$runtime" .output/server/index.mjs </dev/null >"$1/web.log" 2>&1) &
   else
-    (cd "$STACK_ROOT/apps/web" && PORT="$WEB_PORT" exec env ${OFFLINE_ENV[@]+"${OFFLINE_ENV[@]}"} bun x vite dev --host 127.0.0.1 --port "$WEB_PORT" --strictPort </dev/null >"$1/web.log" 2>&1) &
+    (cd "$STACK_ROOT/apps/web" && PORT="$WEB_PORT" exec env ${OFFLINE_ENV[@]+"${OFFLINE_ENV[@]}"} bun x vite dev --host "${E2E_WEB_BIND_HOST:-127.0.0.1}" --port "$WEB_PORT" --strictPort </dev/null >"$1/web.log" 2>&1) &
   fi
 }
 

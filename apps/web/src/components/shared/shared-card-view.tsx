@@ -2,12 +2,11 @@ import type { SharedCard } from "@avazal/schema/shared/api";
 import { RingSpinner } from "@avazal/ui/components/feedback/ring-spinner";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { LinkBreakIcon, LockSimpleIcon } from "@phosphor-icons/react";
-import { RequestAccessPanel } from "@/components/auth/request-access/request-access-panel";
 import { SharedCardFrame } from "@/components/shared/shared-card-frame";
-import { SharedCardShell } from "@/components/shared/shared-card-shell";
 import { cardCopy, messageLabel } from "@/components/shared/shared-copy";
 import { SharedMarkTile } from "@/components/shared/shared-mark-tile";
 import { SharedPullLine } from "@/components/shared/shared-pull-line";
+import { SharedRequestCard } from "@/components/shared/shared-request-card";
 import { switchSharedAccount } from "@/components/shared/shared-session";
 import { SignInCard } from "@/components/shared/sign-in-card";
 import { useSessionUser } from "@/lib/auth/auth-session-actions";
@@ -22,9 +21,7 @@ export function SharedCardView({
   const user = useSessionUser();
   const { body, title } = cardCopy(card);
   const pullLine =
-    user === null ? (
-      <SharedPullLine className="-mx-6 sm:-mx-10" id={id} />
-    ) : undefined;
+    user === null ? <SharedPullLine className="-mx-6 sm:-mx-10" /> : undefined;
   switch (card.state) {
     case "sign_in":
       return <SignInCard body={body} footer={pullLine} title={title} />;
@@ -64,13 +61,7 @@ export function SharedCardView({
       );
     case "request":
       return (
-        <SharedCardShell>
-          <RequestAccessPanel
-            description={body}
-            email={user?.email ?? ""}
-            source={id}
-          />
-        </SharedCardShell>
+        <SharedRequestCard body={body} key={id} source={id} title={title} />
       );
     case "pending":
       return (

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { accountOf, grantsAccess } from "../src/services/autumn-billing";
+import { accountOf } from "../src/services/autumn-billing";
 
 const feature = (usage: number, unlimited: boolean, included = 0) => ({
   unlimited,
@@ -43,32 +43,5 @@ describe("accountOf", () => {
         { feature: "drafts", used: 0, limit: null },
       ],
     });
-  });
-});
-
-describe("grantsAccess", () => {
-  const customer = (...statuses: string[]) => ({
-    products: statuses.map((status, index) => ({
-      id: `plan_${index}`,
-      name: `Plan ${index}`,
-      status,
-    })),
-    features: {},
-  });
-
-  test("lets a workspace in once any plan is active or trialing", () => {
-    expect(grantsAccess(customer("active"))).toBe(true);
-    expect(grantsAccess(customer("expired", "trialing"))).toBe(true);
-  });
-
-  test("lets a workspace in with a balance granted outside any plan", () => {
-    expect(
-      grantsAccess({ products: [], features: { emails: feature(0, true) } })
-    ).toBe(true);
-  });
-
-  test("keeps a workspace on the waitlist with no plan or only lapsed plans", () => {
-    expect(grantsAccess(customer())).toBe(false);
-    expect(grantsAccess(customer("expired", "scheduled"))).toBe(false);
   });
 });
