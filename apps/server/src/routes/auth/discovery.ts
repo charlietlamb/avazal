@@ -1,6 +1,7 @@
 import { Auth, type AuthInstance } from "@avazal/auth";
 import { AuthConfig, type AuthConfigShape } from "@avazal/auth/config";
 import { mcpResourceFor } from "@avazal/auth/oauth/mcp-audiences";
+import { MCP_GUIDE_PATH } from "@avazal/schema/public/docs";
 import {
   OAUTH_SCOPES,
   PROTECTED_RESOURCE_PATH,
@@ -24,7 +25,7 @@ const protectedResource = async (
         scopes_supported: OAUTH_SCOPES,
         bearer_methods_supported: ["header"],
         resource_name: "Avazal",
-        resource_documentation: `${config.origins.docs}/connect`,
+        resource_documentation: `${config.origins.docs}${MCP_GUIDE_PATH}`,
       })
   );
 

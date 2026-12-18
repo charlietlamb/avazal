@@ -1,4 +1,4 @@
-import { Config } from "effect";
+import { Config, Option } from "effect";
 import { DOCS_URL } from "./docs";
 import { API_ORIGIN, SITE_ORIGIN, WORK_API_ORIGIN } from "./endpoints";
 
@@ -14,12 +14,11 @@ const origin = (name: string, fallback: string) =>
     })
   );
 
-const origins = (name: string, fallback: readonly string[]) =>
+const origins = (name: string) =>
   Config.array(Config.string(), name).pipe(
     Config.map((values) =>
       values.map((value) => value.trim()).filter((value) => value.length > 0)
     ),
-    Config.withDefault(fallback),
     Config.validate({
       message: `${name} must list bare origins separated by commas`,
       validation: (values) => values.every(isOrigin),
@@ -28,10 +27,18 @@ const origins = (name: string, fallback: readonly string[]) =>
 
 export const PublicOriginsConfig = Config.all({
   api: origin("API_ORIGIN", API_ORIGIN),
-  apiAliases: origins("API_ORIGIN_ALIASES", [WORK_API_ORIGIN]),
+  apiAliases: Config.option(origins("API_ORIGIN_ALIASES")),
   site: origin("SITE_ORIGIN", SITE_ORIGIN),
   docs: origin("DOCS_ORIGIN", DOCS_URL),
-});
+}).pipe(
+  Config.map(({ api, apiAliases, ...rest }) => ({
+    ...rest,
+    api,
+    apiAliases: Option.getOrElse(apiAliases, () =>
+      api === API_ORIGIN ? [WORK_API_ORIGIN] : []
+    ),
+  }))
+);
 
 export type PublicOrigins = Config.Config.Success<typeof PublicOriginsConfig>;
 

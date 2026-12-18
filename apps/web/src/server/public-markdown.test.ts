@@ -49,7 +49,8 @@ test("preserves HTML 404s and real 406s", async () => {
 test.each([
   ["/about", "# About Avazal"],
   ["/contact", "mailto:hello@avazal.com"],
-  ["/developers", "https://docs.avazal.com/api-reference/overview"],
+  ["/developers", "https://docs.avazal.com/connect-mcp"],
+  ["/auth", "own deployment's public MCP/API origin"],
   ["/pricing", "## Request access"],
   ["/download", "About This Mac"],
   ["/privacy", "full privacy policy"],
