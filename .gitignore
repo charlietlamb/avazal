@@ -16,17 +16,24 @@ build
 .DS_Store
 *.tsbuildinfo
 .vercel
+.claude/settings.local.json
 .claude/worktrees/
-apps/web/e2e/.auth/
-apps/web/test-results/
-apps/web/e2e/ledger/.parity/
+.mcp.local.json
+.auth/
+.parity/
 test-results/
 playwright-report/
+*.har
+*.p12
+*.pem
+*.pfx
+avazal-source.tar.gz
 apps/desktop/release
 apps/desktop/out
 apps/desktop/.dev-app
 
 .openlogs/
+.infisical.json
 .infisical.yaml
 
 apps/desktop/.qa-app/
@@ -39,3 +46,5 @@ design-plans/
 
 apps/desktop/bench/results/
 packages/ledger/bench/eval/results/
+
+apps/ledger-api/agent/evals/reports/

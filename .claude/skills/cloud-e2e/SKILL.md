@@ -7,7 +7,7 @@ description: Run Avazal's end-to-end validation from a cloud agent session (Clau
 
 ## Starting a cloud session
 
-Agents starting a cloud session pass `target: "cloud"`, `environment: "avazal-e2e"` and `repository: "charlietlamb/avazal"`. Always name the repository: `cwd` does not apply to cloud sessions, and `~/Documents/avazal` is not a git repository, so without it the app refuses with "No GitHub remote configured". From claude.ai/code pick the `charlietlamb/avazal` repository.
+Select the repository explicitly and use a configured e2e environment when starting a cloud session. The local working directory is not passed to the cloud runner.
 
 ## Bootstrap
 
@@ -34,7 +34,7 @@ export PATH="$HOME/.bun/bin:$HOME/.local/bin:$PATH"
 | Stack for manual or MCP browsing | `bun run stack` | none |
 | Fakes vs real Gmail, Calendar, Slack | `bun run test:contract` | `.e2e/e2e.env` |
 | macOS Electron on the Namespace Devbox | `node scripts/e2e/mac.ts [spec files] [--grep @macos]` | `.e2e/e2e.env`, `nsc` login |
-| Real Slack: OAuth connect, Jim Bob posts, Avazal replies | `bun run test:real-slack` | `.e2e/e2e.env` |
+| Real Slack: OAuth connect, test user posts, Avazal replies | `bun run test:real-slack` | `.e2e/e2e.env` |
 | Is the saved Slack test session still valid | `bun run test:slack-session` | `.e2e/e2e.env` |
 
 Prefer the smallest spec set that covers the change; the full web suite takes 40 minutes locally and longer in cloud VMs.
@@ -47,60 +47,38 @@ Prefer the smallest spec set that covers the change; the full web suite takes 40
 
 ## Real Slack
 
-- Tests reuse a saved browser session for Parity Tester (`SLACK_PARITY_STATE` in Infisical `dev/e2e`): cookies, user agent and the web client token. Nobody logs in during a run, so there is no CAPTCHA.
-- `bun run test:real-slack` runs the stack on `http://localhost:3015` (the Avazal Dev Slack app's registered callback), connects `avazal.slack.com` through OAuth with the saved session, switches the workspace to import all channels, then exchanges messages in `#parity` with Jim Bob (`SLACK_JIMBOB_TOKEN`) and deletes them. Port 3015 must be free.
+- Tests reuse a saved browser session for the dedicated parity test account (`SLACK_PARITY_STATE` in Infisical `dev/e2e`): cookies, user agent and the web client token. Nobody logs in during a run, so there is no CAPTCHA.
+- `bun run test:real-slack` runs the stack on `http://localhost:3015` (the port expected by the registered callback), connects the configured test workspace through OAuth with the saved session, switches the workspace to import all channels, then exchanges messages in the configured parity channel with a second test account (`SLACK_JIMBOB_TOKEN`) and deletes them. Port 3015 must be free.
 - When the session expires, `test:slack-session` says so. A person recaptures it on a Mac with `bun apps/desktop/e2e/real-slack/capture.ts parity` (email code, never Google sign-in; the script refuses any account but the test user), then stores `.e2e/slack-parity-state.json` as `SLACK_PARITY_STATE` and deletes the file.
-- Typing in `test:real-slack` needs a second Slack client session: capture Jim Bob with `bun apps/desktop/e2e/real-slack/capture.ts jimbob` and store it as `SLACK_JIMBOB_STATE`. Without it the typing step records a skip.
+- Typing in `test:real-slack` needs a second Slack client session: capture the second test account with `bun apps/desktop/e2e/real-slack/capture.ts jimbob` and store it as `SLACK_JIMBOB_STATE`. Without it the typing step records a skip.
 - `E2E_LOG_DIR=<dir>` keeps the stack's server, web and fake logs after a run.
 
 ## Production AWS, read-only
 
-`.e2e/e2e.env` carries `AWS_READONLY_ACCESS_KEY_ID`, `AWS_READONLY_SECRET_ACCESS_KEY` and `AWS_READONLY_REGION` for the IAM user `avazal-agent-readonly`. The names differ from the standard AWS variables so the hermetic stack keeps talking to its local S3 and SQS. Use them per command:
+`.e2e/e2e.env` carries `AWS_READONLY_ACCESS_KEY_ID`, `AWS_READONLY_SECRET_ACCESS_KEY` and `AWS_READONLY_REGION` for the configured read-only IAM identity. The names differ from the standard AWS variables so the hermetic stack keeps talking to its local S3 and SQS. Use them per command:
 
 ```bash
 set -a; . .e2e/e2e.env; set +a
 export AWS_ACCESS_KEY_ID=$AWS_READONLY_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY=$AWS_READONLY_SECRET_ACCESS_KEY AWS_DEFAULT_REGION=$AWS_READONLY_REGION
-aws logs filter-log-events --log-group-name /aws/apprunner/avazal-server/6bc328205ced486baf2b9dd8d7fdb11c/application --start-time $(( ($(date +%s) - 900) * 1000 )) --filter-pattern '"level=WARN"'
+aws logs filter-log-events --log-group-name "${APP_RUNNER_APPLICATION_LOG_GROUP:?Set the target application log group}" --start-time $(( ($(date +%s) - 900) * 1000 )) --filter-pattern '"level=WARN"'
 ```
 
 - It can describe and list everything: App Runner services and operations, CloudWatch logs and Logs Insights, metrics, X-Ray, ECR, SQS, S3 listings and IAM.
 - It cannot change anything, read S3 objects, secrets, SSM parameters or queue messages, or decrypt with KMS.
-- The API runs on App Runner `avazal-server` in `us-east-2`; the `service` log group holds deploy and health events, `application` the server logs.
+- On App Runner, the `service` log group holds deploy and health events; `application` holds server logs.
 
-## Landing on main
+## Release verification
 
-Sessions Charlie started land their own work on `main` once confident, with no PR, then keep moving. Change request sessions never do this: they run teammates' text and always stop at a PR.
-
-1. Confident means `bun run fix`, `check`, `typecheck`, `knip` and `test` pass, the smallest e2e tier covering the change passes, and a test proves the behaviour. Otherwise open a PR and say why.
-2. Rebase with `git fetch origin main && git rebase origin/main`. Rerun the checks if the rebase brought in changes to the same area.
-3. Leave any migration listed in `packages/db/drizzle/data-loss.json` to Charlie: it needs a backup first (`infra/backup-data-loss.sh`). Open a PR and stop.
-4. Vercel ships web on every push to `main`, and pushes do not deploy the API. If the change has a migration or the web needs new API behaviour, deploy the branch first: `gh workflow run deploy-server.yml --ref <branch>`, watch the run, and confirm `https://api.avazal.com/healthz/deep` reports `ok` with the commit as `revision`. The workflow runs migrations and rolls back the service on failure, but not the migration, so migrations must work with the API already running: add, don't rename or drop.
-5. Push with `git push origin HEAD:main`. Never force. If rejected, rebase, rerun the checks and push again, then redeploy if step 4 applied.
-6. If the API changed and step 4 did not apply, deploy now: `gh workflow run deploy-server.yml --ref main`, and check `healthz/deep` the same way. If the deploy can't be dispatched from this session, don't stop: follow "Keep moving without Charlie".
-7. Validate on `main`: check `healthz/deep` and rerun the smallest covering spec from a fresh `origin/main`.
-8. If something broke, `git revert` the commit, push and redeploy. Never reset `main`. Fix migrations forward.
-9. Report the commit, migrations, deploy and what was validated, then carry on.
-
-## Keep moving without Charlie
-
-Charlie should never have to paste, relay, click or deploy for a session. Ask him only for product decisions and for the data-loss step above. Anything else that a cloud session can't do goes under `Local follow-ups` in its final report, with the exact commands or text needed, and the session carries on.
-
-- **Deploy won't dispatch.** GitHub Actions may be blocked. Make the web work against both the current and the new API, push to `main`, and list "Deploy the API" under `Local follow-ups`. Migrations must already work with the running API. If the web can't tolerate the old API, open a PR and say why.
-- **Design.** Paper only runs on Charlie's Mac. Build from existing components and the tokens in `packages/ui/src/styles/theme.css`. Don't wait for boards unless the design itself is the open question: describe the states you built and list the boards needed under `Local follow-ups` in the pull request.
-- **Real Slack or the Devbox is unavailable.** Validate with the fake and the hermetic tiers, and say what wasn't covered.
-
-A local session on Charlie's Mac picks up `Local follow-ups` without asking him:
-
-- Deploy with `bash infra/deploy-server.sh` from a clean, current `main` in `~/Documents/avazal/core`. Check for `data-loss.json` entries first, since those need a backup via `infra/backup-data-loss.sh`.
-- Draw Paper boards in "Charlie 2", and update the Paper index.
-- Reach a cloud session by opening its claude.ai link with Claude in Chrome and sending the message there, then confirm it arrived. Cloud sessions don't report back, so read them the same way.
-- If a new local session won't start because its folder needs trusting, do the work in the current session. Trusting a folder is Charlie's click.
+- Run the repo checks and the smallest end-to-end tier that proves the change. Rerun the affected checks if updating to the target branch brought in changes to the same area.
+- Follow the repository’s review and release process. Check `packages/db/drizzle/data-loss.json` before deploying; data-loss migrations require explicit approval and a backup. Keep migrations compatible with the running API so the application can roll back.
+- An authorized operator should deploy the compatible API before the dependent web build. Verify the configured API origin’s `/healthz/deep` reports `ok` and the deployed commit as `revision`, then rerun the covering smoke test. Report what was verified and what still needs an operator.
+- If real Slack or the macOS Devbox is unavailable, validate with the fake and hermetic tiers and report the missing provider coverage.
 
 ## Rules
 
 - Never print secret values. List keys with `grep -oE "^[A-Za-z0-9_]+=" .e2e/e2e.env`; values can span lines.
-- Never stop or delete the shared Devbox `avazal-e2e-mac`, and never run `devbox` CLI commands against it; other agents use it. `mac.ts` cleans up only its own directory.
-- Test accounts only: Parity Tester `charlielambdev@gmail.com`, Jim Bob `charlielambdev+tester2@gmail.com`, workspace `avazal.slack.com`. Never use real users' sessions.
+- Never stop or delete a shared Devbox. `mac.ts` cleans up only its own directory.
+- Use only the configured test accounts and test workspace. Never use real users' sessions.
 - Do not run `docker compose` from worktrees or touch the `avazal` database.
 
 ## Troubleshooting

@@ -6,6 +6,6 @@
   "orgId": "6f1c2a9b-0d48-432c-9e1f-2b7a5c3d8e10",
   "orgName": "Acme",
   "subscriptionType": "max",
-  "configDirectory": "/Users/alice/.claude",
+  "configDirectory": "/tmp/claude-fixture-home/.claude",
   "loginExpiresAt": null
 }

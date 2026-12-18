@@ -12,7 +12,7 @@ import { foldAll } from "@avazal/schema/agents/runs/fold";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { emptyTranscript } from "@avazal/schema/agents/runs/transcript";
 
-const recorded = readFileSync(
+const fixture = readFileSync(
   join(import.meta.dir, "fixtures/claude-stream.sse"),
   "utf8"
 );
@@ -42,8 +42,8 @@ const transcriptOf = (frames: readonly Framed[]) =>
     )
   );
 
-describe("claude events, from a recorded session", () => {
-  const frames = framesOf(recorded);
+describe("claude events from a synthetic session", () => {
+  const frames = framesOf(fixture);
 
   test("the tool call becomes one finished step with its output", () => {
     const steps = transcriptOf(frames).parts.find(
@@ -52,8 +52,8 @@ describe("claude events, from a recorded session", () => {
     expect(steps?._tag === "Steps" && steps.steps).toMatchObject([
       {
         kind: "run",
-        title: "echo hello from avazal",
-        output: "hello from avazal\n",
+        title: "echo hello from the fixture",
+        output: "hello from the fixture\n",
         outcome: "ok",
       },
     ]);
@@ -65,7 +65,7 @@ describe("claude events, from a recorded session", () => {
     const text = transcriptOf(frames).parts.at(-1);
     expect(text).toMatchObject({
       _tag: "Text",
-      text: "The command printed: `hello from avazal`.",
+      text: "The command printed: `hello from the fixture`.",
       streaming: false,
     });
   });

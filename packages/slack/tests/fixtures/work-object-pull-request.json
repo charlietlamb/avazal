@@ -2,7 +2,7 @@
   "oauth_api": {
     "attachments": [
       {
-        "from_url": "https://github.com/useautumn/autumn/pull/5864",
+        "from_url": "https://example.com/demo/catalog/pull/42",
         "id": 1
       }
     ]
@@ -10,11 +10,11 @@
   "web_client": {
     "attachments": [
       {
-        "from_url": "https://github.com/useautumn/autumn/pull/5864",
+        "from_url": "https://example.com/demo/catalog/pull/42",
         "work_object_entity": {
           "work_object_type": "external",
-          "external_url": "https://github.com/useautumn/autumn/pull/5864",
-          "entity_id": "W:A0CAPYAPP:5864~pull_request",
+          "external_url": "https://example.com/demo/catalog/pull/42",
+          "entity_id": "W:A0CAPYAPP:42~pull_request",
           "app_id": "A0CAPYAPP",
           "app_name": "Capy",
           "product_name": "Capy",
@@ -22,7 +22,7 @@
           "layouts": {
             "expanded": {
               "title": {
-                "text": "#5864 · chore(deps): bump decode-uri-component to 0.5.1"
+                "text": "#42 · Add sample import validation"
               },
               "subtitle": {
                 "text": "Pull request in Capy"
@@ -55,14 +55,14 @@
                     "field_type": "user",
                     "rich_text": {
                       "type": "rich_text",
-                      "block_id": "jEiO6F",
+                      "block_id": "sample_block_103",
                       "elements": [
                         {
                           "type": "rich_text_section",
                           "elements": [
                             {
                               "type": "user",
-                              "user_id": "U0CHARLIE"
+                              "user_id": "U0000000153"
                             }
                           ]
                         }
@@ -70,7 +70,7 @@
                     },
                     "user": [
                       {
-                        "user_id": "U0CHARLIE",
+                        "user_id": "U0000000153",
                         "user_type": "slack"
                       }
                     ],
@@ -82,7 +82,7 @@
                     "field_type": "timestamp",
                     "rich_text": {
                       "type": "rich_text",
-                      "block_id": "RmCER6",
+                      "block_id": "sample_block_104",
                       "elements": [
                         {
                           "type": "rich_text_section",
@@ -130,8 +130,8 @@
                       "emoji": true
                     },
                     "action_id": "open",
-                    "block_id": "EjD7O",
-                    "url": "https://capy.ai"
+                    "block_id": "sample_block_105",
+                    "url": "https://example.com/reviews"
                   },
                   {
                     "type": "button",
@@ -141,7 +141,7 @@
                       "emoji": true
                     },
                     "action_id": "merge",
-                    "block_id": "tR7y6",
+                    "block_id": "sample_block_106",
                     "style": "primary",
                     "value": "merge"
                   }
@@ -178,7 +178,7 @@
                 },
                 "block_payload": {
                   "service_id": "B0CAPYBOT",
-                  "service_team_id": "T0AUTUMN",
+                  "service_team_id": "T0000000152",
                   "container": {
                     "type": "message_attachment"
                   }

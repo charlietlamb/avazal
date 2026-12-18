@@ -1,21 +1,21 @@
 import { BILLING_APP, COMPANY } from "./story";
 
-export const FIXTURE_FILE = "C0CBZASTGE8-1792885350506.json";
+export const FIXTURE_FILE = "channel-history.json";
 
 export const APP_BLOCKS = {
   refundRequest: {
-    ts: "1792885327.955019",
+    ts: "1792885327.955013",
     username: BILLING_APP,
     text: "Refund request: Northwind Ltd, $1,200.00",
     blocks: [
       {
         type: "header",
-        block_id: "yF3js",
+        block_id: "sample_block_042",
         text: { type: "plain_text", text: "Refund request", emoji: true },
       },
       {
         type: "section",
-        block_id: "/+SGl",
+        block_id: "sample_block_043",
         fields: [
           {
             type: "mrkdwn",
@@ -37,7 +37,7 @@ export const APP_BLOCKS = {
       },
       {
         type: "section",
-        block_id: "uVfeU",
+        block_id: "sample_block_044",
         text: {
           type: "mrkdwn",
           text: "&gt; Double charged on the October invoice after the plan change on the 3rd.",
@@ -88,7 +88,7 @@ export const APP_BLOCKS = {
       },
       {
         type: "context",
-        block_id: "M+cRJ",
+        block_id: "sample_block_045",
         elements: [
           {
             type: "mrkdwn",
@@ -100,13 +100,13 @@ export const APP_BLOCKS = {
     ],
   },
   planChange: {
-    ts: "1792885328.181549",
+    ts: "1792885328.181014",
     username: BILLING_APP,
     text: "Plan change approval: Harbor, Pro to Scale with 20% off",
     blocks: [
       {
         type: "section",
-        block_id: "lRsuJ",
+        block_id: "sample_block_040",
         text: {
           type: "mrkdwn",
           text: "*Harbor* wants to move from *Pro* to *Scale* with a *20% discount* for 12 months.",
@@ -115,7 +115,7 @@ export const APP_BLOCKS = {
       },
       {
         type: "section",
-        block_id: "6LLPQ",
+        block_id: "sample_block_041",
         fields: [
           { type: "mrkdwn", text: "*Current MRR*\n$490", verbatim: false },
           { type: "mrkdwn", text: "*New MRR*\n$1,592", verbatim: false },
@@ -152,13 +152,13 @@ export const APP_BLOCKS = {
     ],
   },
   usageLimit: {
-    ts: "1792885328.336549",
+    ts: "1792885328.336015",
     username: BILLING_APP,
     text: "Usage limit: Acme at 95% of API credits",
     blocks: [
       {
         type: "section",
-        block_id: "hIHB+",
+        block_id: "sample_block_038",
         text: {
           type: "mrkdwn",
           text: ":warning: *Acme Corp* has used *95%* of its monthly API credits (1.9M of 2M).",
@@ -202,7 +202,7 @@ export const APP_BLOCKS = {
       },
       {
         type: "context",
-        block_id: "r25IO",
+        block_id: "sample_block_039",
         elements: [
           {
             type: "mrkdwn",
@@ -214,22 +214,22 @@ export const APP_BLOCKS = {
     ],
   },
   supportDraft: {
-    ts: "1792885328.574339",
+    ts: "1792885328.574016",
     username: BILLING_APP,
-    text: "Support agent drafted a reply to <mailto:sarah@harbor.io|sarah@harbor.io>",
+    text: "Support agent drafted a reply to <mailto:sarah@example.com|sarah@example.com>",
     blocks: [
       {
         type: "section",
-        block_id: "yC3/o",
+        block_id: "sample_block_035",
         text: {
           type: "mrkdwn",
-          text: "*Support agent* drafted a reply to *sarah@harbor.io* about _Invoice question for October_",
+          text: "*Support agent* drafted a reply to *sarah@example.com* about _Invoice question for October_",
           verbatim: false,
         },
       },
       {
         type: "section",
-        block_id: "m64lY",
+        block_id: "sample_block_036",
         text: {
           type: "mrkdwn",
           text: "&gt; Hi Sarah, thanks for flagging this. The October invoice included a prorated charge for the Scale upgrade on the 14th. I've attached a breakdown, and the next invoice will be back to the normal amount.",
@@ -264,7 +264,7 @@ export const APP_BLOCKS = {
       },
       {
         type: "context",
-        block_id: "DbXyQ",
+        block_id: "sample_block_037",
         elements: [
           {
             type: "mrkdwn",
@@ -276,13 +276,13 @@ export const APP_BLOCKS = {
     ],
   },
   deployApproval: {
-    ts: "1792885328.867939",
+    ts: "1792885328.867017",
     username: BILLING_APP,
     text: "Deploy approval: billing-api v2.14 to production",
     blocks: [
       {
         type: "section",
-        block_id: "V2dUI",
+        block_id: "sample_block_033",
         text: {
           type: "mrkdwn",
           text: "*Deploy approval* \u00b7 `billing-api` *v2.14* \u2192 production",
@@ -291,7 +291,7 @@ export const APP_BLOCKS = {
       },
       {
         type: "section",
-        block_id: "xGO4W",
+        block_id: "sample_block_034",
         fields: [
           {
             type: "mrkdwn",
@@ -334,16 +334,16 @@ export const APP_BLOCKS = {
     ],
   },
   sazabiResolved: {
-    ts: "1792885338.650299",
+    ts: "1792885338.650018",
     username: "Lookout",
-    text: "Resolved: server RevenueCat sync",
+    text: "Resolved: sample catalog export",
     blocks: [
       {
         type: "section",
-        block_id: "QW/RP",
+        block_id: "sample_block_032",
         text: {
           type: "mrkdwn",
-          text: "*Resolved: server RevenueCat sync: one-off plans can't be created in RevenueCat*",
+          text: "*Resolved: sample catalog export skipped empty rows*",
           verbatim: false,
         },
       },

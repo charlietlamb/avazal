@@ -63,7 +63,7 @@ describe("fromRichTextBlocks", () => {
             _tag: "Section",
             inlines: [
               { _tag: "Text", text: "Shipping " },
-              { _tag: "MemberMention", memberId: id("U0CBQ8M13UN") },
+              { _tag: "MemberMention", memberId: id("U0000000145") },
               { _tag: "Text", text: " " },
               { _tag: "Emoji", name: "rocket" },
               { _tag: "Text", text: " " },
@@ -71,10 +71,10 @@ describe("fromRichTextBlocks", () => {
               { _tag: "Text", text: " in " },
               {
                 _tag: "ConversationMention",
-                conversationExternalId: id("C0CBU6N0XKK"),
+                conversationExternalId: id("C0000000109"),
               },
               { _tag: "Text", text: " for " },
-              { _tag: "GroupMention", groupId: id("S0CBENG") },
+              { _tag: "GroupMention", groupId: id("S0000000151") },
               { _tag: "Text", text: " by " },
               {
                 _tag: "Date",
@@ -163,7 +163,7 @@ describe("fromRichTextBlocks", () => {
           type: "rich_text_section",
           elements: [
             { type: "text", text: "Plan: " },
-            { type: "canvas", file_id: id("F0CL09PC9V3") },
+            { type: "canvas", file_id: id("F0000000134") },
           ],
         },
       ],
@@ -175,7 +175,7 @@ describe("fromRichTextBlocks", () => {
           _tag: "Section",
           inlines: [
             { _tag: "Text", text: "Plan: " },
-            { _tag: "Canvas", fileId: id("F0CL09PC9V3") },
+            { _tag: "Canvas", fileId: id("F0000000134") },
           ],
         },
       ],
@@ -184,7 +184,7 @@ describe("fromRichTextBlocks", () => {
   });
 
   test("a pasted list arrives as list_record and becomes a link to the list", () => {
-    const url = "https://avazal.slack.com/lists/T0CB9435L4X/F0CDU18FCTF";
+    const url = "https://example.slack.com/lists/T0000000138/F0000000133";
     expect(
       fromRichTextBlocks([
         {
@@ -193,7 +193,7 @@ describe("fromRichTextBlocks", () => {
             {
               type: "rich_text_section",
               elements: [
-                { type: "list_record", file_id: "F0CDU18FCTF", text: url, url },
+                { type: "list_record", file_id: "F0000000133", text: url, url },
                 { type: "citation", url: "https://x", text: "Source" },
               ],
             },
@@ -272,7 +272,7 @@ describe("fromRichTextBlocks", () => {
               elements: [
                 {
                   type: "link",
-                  url: "https://app.useautumn.com/settings?tab=atom",
+                  url: "https://example.com/settings?tab=example",
                 },
               ],
             },
@@ -290,7 +290,7 @@ describe("fromRichTextBlocks", () => {
               { _tag: "Text", text: "\n" },
               {
                 _tag: "Link",
-                url: "https://app.useautumn.com/settings?tab=atom",
+                url: "https://example.com/settings?tab=example",
               },
             ],
           },

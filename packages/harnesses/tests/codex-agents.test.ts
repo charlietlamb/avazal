@@ -89,7 +89,7 @@ const input: StartInput = {
   requester: { email: "alice@example.com", name: "Alice" },
   requestId: "arun_1",
   secrets: { GH_TOKEN: "ghs_test" },
-  targetId: "acme/avazal",
+  targetId: "example-fixture/sample-repo",
   title: "Fix the README typo",
 };
 
@@ -122,7 +122,10 @@ describe("codex Agents API client", () => {
               "credential.https://github.com.helper"
             ),
           },
-          { command: "git clone https://github.com/acme/avazal.git" },
+          {
+            command:
+              "git clone https://github.com/example-fixture/sample-repo.git",
+          },
         ],
       },
       input: [
@@ -133,12 +136,17 @@ describe("codex Agents API client", () => {
       ],
       metadata: { avazal_request: "arun_1" },
     });
-    expect(JSON.stringify(call?.body)).toContain("/workspace/avazal");
+    expect(JSON.stringify(call?.body)).toContain("/workspace/sample-repo");
   });
 
   test("start refuses a target that is not owner/repo", async () => {
     const failed = await run((client) =>
-      Effect.flip(client.start({ ...input, targetId: "acme/avazal; rm -rf /" }))
+      Effect.flip(
+        client.start({
+          ...input,
+          targetId: "example-fixture/sample-repo; rm -rf /",
+        })
+      )
     );
     expect(failed.reason).toBe("rejected");
   });

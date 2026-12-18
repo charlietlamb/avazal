@@ -10,11 +10,11 @@ import {
 } from "../../src/mapping/history/from-history";
 import { SlackMessage } from "../../src/schemas/messages/message";
 import { MessagePage } from "../../src/schemas/responses";
-import capture from "../fixtures/C0CBZASTGE8-1792885350506.json";
+import capture from "../fixtures/channel-history.json";
 import human from "../fixtures/human-messages.json";
 import system from "../fixtures/system-messages.json";
 
-const channel = ExternalId.make("C0CBZASTGE8");
+const channel = ExternalId.make("C0000000113");
 const id = (value: string) => ExternalId.make(value);
 const page = Schema.decodeUnknownSync(MessagePage)(capture.history);
 const changes = historyChanges(channel, page.messages);
@@ -39,7 +39,7 @@ const section = (text: string): RichText => ({
   blocks: [{ _tag: "Section", inlines: [{ _tag: "Text", text }] }],
 });
 
-describe("historyChanges over the captured #billing-approvals page", () => {
+describe("historyChanges over a synthetic channel history page", () => {
   test("files, then every message upsert in page order, then reactions, so upserts batch", () => {
     const tags = changes.map((change) => change._tag);
     const runs = tags.filter((tag, index) => tag !== tags[index - 1]);
@@ -56,14 +56,14 @@ describe("historyChanges over the captured #billing-approvals page", () => {
   });
 
   test("an app post with blocks keeps the blocks array as ProviderBlocks", () => {
-    const message = upserted(changes, "1792885327.955019");
+    const message = upserted(changes, "1792885327.955013");
     expect(message).toEqual({
-      id: id("1792885327.955019"),
+      id: id("1792885327.955013"),
       sentAt: new Date(1_792_885_327_955),
       author: {
         _tag: "App",
-        appId: id("A0CBL4DE4FM"),
-        botId: id("B0CBS5SQP50"),
+        appId: id("A0000000101"),
+        botId: id("B0000000103"),
         name: "Brindle Billing",
         iconUrl: null,
         iconEmoji: ":brindle:",
@@ -87,24 +87,24 @@ describe("historyChanges over the captured #billing-approvals page", () => {
     });
     const [blocks] = message.attachments;
     expect(blocks?._tag === "ProviderBlocks" ? blocks.payload : null).toBe(
-      sourceBlocks("1792885327.955019")
+      sourceBlocks("1792885327.955013")
     );
   });
 
   test("a GBP post takes its name, icon and member from bot_profile", () => {
-    expect(upserted(changes, "1792885341.564079").author).toEqual({
+    expect(upserted(changes, "1792885341.564032").author).toEqual({
       _tag: "App",
-      appId: id("A0CBL4DE4FM"),
-      botId: id("B0CBS5SQP50"),
-      name: "Avazal Dev",
-      iconUrl: "https://a.slack-edge.com/80588/img/plugins/app/service_72.png",
+      appId: id("A0000000101"),
+      botId: id("B0000000103"),
+      name: "Sample Bot",
+      iconUrl: "https://example.com/assets/bot-72.png",
       iconEmoji: null,
-      memberId: id("U0CBQCDCYVC"),
+      memberId: id("U0000000146"),
     });
   });
 
   test("a rich_text-only post reads content from blocks and wraps attachment blocks", () => {
-    const message = upserted(changes, "1792885341.564079");
+    const message = upserted(changes, "1792885341.564032");
     expect(message.content).toEqual(section("Attachment wrapping blocks"));
     expect(message.attachments).toEqual([
       {
@@ -113,7 +113,7 @@ describe("historyChanges over the captured #billing-approvals page", () => {
         payload: [
           {
             type: "section",
-            block_id: "xhMvT",
+            block_id: "sample_block_001",
             text: {
               type: "mrkdwn",
               text: "*Deploy finished* · billing-api v2.14",
@@ -122,7 +122,7 @@ describe("historyChanges over the captured #billing-approvals page", () => {
           },
           {
             type: "context",
-            block_id: "gcWvp",
+            block_id: "sample_block_002",
             elements: [
               { type: "mrkdwn", text: "3m 12s · 12 commits", verbatim: false },
             ],
@@ -134,11 +134,11 @@ describe("historyChanges over the captured #billing-approvals page", () => {
   });
 
   test("the classic bot_message with a legacy attachment becomes a Card", () => {
-    const message = upserted(changes, "1792885341.416739");
+    const message = upserted(changes, "1792885341.416031");
     expect(message.author).toEqual({
       _tag: "App",
-      appId: id("A0CBL4DE4FM"),
-      botId: id("B0CBS5SQP50"),
+      appId: id("A0000000101"),
+      botId: id("B0000000103"),
       name: "Sentry",
       iconUrl: null,
       iconEmoji: ":warning:",
@@ -154,8 +154,7 @@ describe("historyChanges over the captured #billing-approvals page", () => {
         pretext: section("New issue in billing-api"),
         text: section("at resolvePlan (src/plans.ts:41)"),
         authorName: "billing-api · production",
-        authorIconUrl:
-          "https://api.slack.com/img/blocks/bkb_template_images/profile_1.png",
+        authorIconUrl: "https://example.com/assets/profile.png",
         fields: [
           { title: "Events", value: section("214"), short: true },
           { title: "Users", value: section("38"), short: true },
@@ -163,8 +162,7 @@ describe("historyChanges over the captured #billing-approvals page", () => {
         imageUrl: null,
         thumbUrl: null,
         footer: "Sentry",
-        footerIconUrl:
-          "https://api.slack.com/img/blocks/bkb_template_images/profile_1.png",
+        footerIconUrl: "https://example.com/assets/profile.png",
         at: new Date("2026-10-24T16:00:00.000Z"),
         color: "#E03E2F",
       },
@@ -172,40 +170,40 @@ describe("historyChanges over the captured #billing-approvals page", () => {
   });
 
   test("a link unfurl attachment becomes an Unfurl", () => {
-    expect(upserted(changes, "1792885339.019179").attachments).toEqual([
+    expect(upserted(changes, "1792885339.019020").attachments).toEqual([
       {
         _tag: "Unfurl",
-        url: "https://useautumn.com",
-        title: "Autumn — Billing Infrastructure for AI Startups",
-        text: "The drop-in billing layer for AI startups. Stop rebuilding usage limits, credit systems, and subscription logic.",
-        imageUrl: "https://useautumn.com/images/og-image.png",
+        url: "https://example.com/maple",
+        title: "Maple — Sample billing dashboard",
+        text: "A sample dashboard for viewing invoices and usage.",
+        imageUrl: "https://example.com/maple/images/og-image.png",
         thumbUrl: null,
         video: false,
         imageSize: { width: 1200, height: 630 },
-        service: "Autumn",
-        serviceIconUrl: "https://useautumn.com/apple-touch-icon.png",
+        service: "Maple",
+        serviceIconUrl: "https://example.com/maple/apple-touch-icon.png",
       },
     ]);
   });
 
   test("channel_join with an inviter is a joined system message", () => {
-    const message = upserted(changes, "1792851041.093159");
+    const message = upserted(changes, "1792851041.093011");
     expect(message.kind).toBe("system");
     expect(message.author).toEqual({
       _tag: "Member",
-      memberId: id("U0CBQ8M13UN"),
+      memberId: id("U0000000145"),
     });
     expect(message.system).toEqual({
       _tag: "joined",
-      memberId: id("U0CBQ8M13UN"),
-      inviterId: id("U0CBNGCUAKY"),
+      memberId: id("U0000000145"),
+      inviterId: id("U0000000143"),
     });
     expect(message.content).toEqual({
       blocks: [
         {
           _tag: "Section",
           inlines: [
-            { _tag: "MemberMention", memberId: id("U0CBQ8M13UN") },
+            { _tag: "MemberMention", memberId: id("U0000000145") },
             { _tag: "Text", text: " has joined the channel" },
           ],
         },
@@ -214,11 +212,11 @@ describe("historyChanges over the captured #billing-approvals page", () => {
   });
 
   test("a thread root carries reply metadata and the bot edit", () => {
-    const message = upserted(changes, "1792885338.650299");
+    const message = upserted(changes, "1792885338.650018");
     expect(message.thread).toEqual({
-      rootId: id("1792885338.650299"),
+      rootId: id("1792885338.650018"),
       replyCount: 1,
-      replyMemberIds: [id("U0CBQCDCYVC")],
+      replyMemberIds: [id("U0000000146")],
       latestReplyAt: new Date(1_792_885_341_720),
       broadcast: false,
       locked: false,
@@ -235,10 +233,10 @@ describe("messageChanges on hand-made messages", () => {
       "MessageUpserted",
       "ReactionsReplaced",
     ]);
-    expect(upserted(all, "1792900000.000100").thread).toEqual({
-      rootId: id("1792900000.000100"),
+    expect(upserted(all, "1792900000.000046").thread).toEqual({
+      rootId: id("1792900000.000046"),
       replyCount: 2,
-      replyMemberIds: [id("U0CBQ8M13UN"), id("U0CBM391DGD")],
+      replyMemberIds: [id("U0000000145"), id("U0000000142")],
       latestReplyAt: new Date(1_792_900_200_000),
       broadcast: false,
       locked: false,
@@ -246,10 +244,10 @@ describe("messageChanges on hand-made messages", () => {
     expect(all[1]).toEqual({
       _tag: "ReactionsReplaced",
       conversationId: channel,
-      messageId: id("1792900000.000100"),
+      messageId: id("1792900000.000046"),
       reactions: [
-        { emoji: "thumbsup::skin-tone-2", memberIds: [id("U0CBQ8M13UN")] },
-        { emoji: "eyes", memberIds: [id("U0CBM391DGD"), id("U0CBQ8M13UN")] },
+        { emoji: "thumbsup::skin-tone-2", memberIds: [id("U0000000145")] },
+        { emoji: "eyes", memberIds: [id("U0000000142"), id("U0000000145")] },
       ],
     });
   });
@@ -258,21 +256,21 @@ describe("messageChanges on hand-made messages", () => {
     const url = "https://emoji.slack-edge.com/T0PARTNER/autumn/b75a8fb6.png";
     const all = mapOne({
       ...human.root,
-      reactions: [{ name: "autumn", users: ["U0CBQ8M13UN"], count: 1, url }],
+      reactions: [{ name: "autumn", users: ["U0000000145"], count: 1, url }],
     });
     expect(all.find((change) => change._tag === "ReactionsReplaced")).toEqual({
       _tag: "ReactionsReplaced",
       conversationId: channel,
-      messageId: id("1792900000.000100"),
-      reactions: [{ emoji: "autumn", memberIds: [id("U0CBQ8M13UN")], url }],
+      messageId: id("1792900000.000046"),
+      reactions: [{ emoji: "autumn", memberIds: [id("U0000000145")], url }],
     });
   });
 
   test("a human reply keeps its edit and points at the root", () => {
-    const message = upserted(mapOne(human.editedReply), "1792900100.000200");
+    const message = upserted(mapOne(human.editedReply), "1792900100.000052");
     expect(message.editedAt).toEqual(new Date(1_792_900_150_000));
     expect(message.thread).toEqual({
-      rootId: id("1792900000.000100"),
+      rootId: id("1792900000.000046"),
       replyCount: 0,
       replyMemberIds: [],
       latestReplyAt: null,
@@ -282,16 +280,16 @@ describe("messageChanges on hand-made messages", () => {
   });
 
   test("thread_broadcast is a reply marked broadcast", () => {
-    const message = upserted(mapOne(human.broadcast), "1792900200.000300");
+    const message = upserted(mapOne(human.broadcast), "1792900200.000054");
     expect(message.kind).toBe("message");
     expect(message.thread?.broadcast).toBe(true);
-    expect(message.thread?.rootId).toBe(id("1792900000.000100"));
+    expect(message.thread?.rootId).toBe(id("1792900000.000046"));
   });
 
   test("a bot thread_broadcast without bot_profile takes its identity from its own root", () => {
     const profile = {
-      id: "B0CEGE88VKQ",
-      app_id: "A0CEF0ZJKQE",
+      id: "B0000000106",
+      app_id: "A0000000102",
       name: "The Riddler",
       icons: { image_72: "https://avatars.slack-edge.com/riddler_72.png" },
     };
@@ -300,14 +298,14 @@ describe("messageChanges on hand-made messages", () => {
       subtype: "thread_broadcast",
       ts: "1794854720.656559",
       thread_ts: "1794854720.567029",
-      user: "U0CBM391DGD",
-      bot_id: "B0CEGE88VKQ",
-      app_id: "A0CEF0ZJKQE",
+      user: "U0000000142",
+      bot_id: "B0000000106",
+      app_id: "A0000000102",
       text: "Blue/green swap completed",
       root: {
         ts: "1794854720.567029",
-        user: "U0CBM391DGD",
-        bot_id: "B0CEGE88VKQ",
+        user: "U0000000142",
+        bot_id: "B0000000106",
         bot_profile: profile,
       },
     };
@@ -315,12 +313,12 @@ describe("messageChanges on hand-made messages", () => {
       upserted(mapOne(raw), broadcast.ts).author;
     expect(authorOf(broadcast)).toEqual({
       _tag: "App",
-      appId: id("A0CEF0ZJKQE"),
-      botId: id("B0CEGE88VKQ"),
+      appId: id("A0000000102"),
+      botId: id("B0000000106"),
       name: "The Riddler",
       iconUrl: "https://avatars.slack-edge.com/riddler_72.png",
       iconEmoji: null,
-      memberId: id("U0CBM391DGD"),
+      memberId: id("U0000000142"),
     });
     expect(
       authorOf({
@@ -336,7 +334,7 @@ describe("messageChanges on hand-made messages", () => {
       {
         _tag: "FileUpserted",
         file: {
-          id: id("F0CBFILE001"),
+          id: id("F0000000121"),
           name: "invoice.pdf",
           title: "Invoice 2041",
           mimeType: "application/pdf",
@@ -351,15 +349,15 @@ describe("messageChanges on hand-made messages", () => {
           deletedAt: null,
         },
         source: {
-          url: "https://files.slack.com/files-pri/T0CB9435L4X-F0CBFILE001/invoice.pdf",
+          url: "https://files.slack.com/files-pri/T0000000138-F0000000121/invoice.pdf",
           thumbUrl: null,
         },
       },
       {
         _tag: "FileUpserted",
         file: {
-          id: id("F0CBFILE002"),
-          name: "F0CBFILE002",
+          id: id("F0000000122"),
+          name: "F0000000122",
           title: null,
           mimeType: null,
           fileType: null,
@@ -378,8 +376,8 @@ describe("messageChanges on hand-made messages", () => {
         _tag: "FileUpserted",
         file: {
           id: id("F0CBIMG003"),
-          name: "Screenshot 2026-10-19.png",
-          title: "Screenshot 2026-10-19.png",
+          name: "Sample image.png",
+          title: "Sample image.png",
           mimeType: "image/png",
           fileType: "png",
           mode: "hosted",
@@ -392,16 +390,16 @@ describe("messageChanges on hand-made messages", () => {
           deletedAt: null,
         },
         source: {
-          url: "https://files.slack.com/files-pri/T0CB9435L4X-F0CBIMG003/screenshot.png",
+          url: "https://files.slack.com/files-pri/T0000000138-F0CBIMG003/screenshot.png",
           thumbUrl:
-            "https://files.slack.com/files-tmb/T0CB9435L4X-F0CBIMG003/screenshot_480.png",
+            "https://files.slack.com/files-tmb/T0000000138-F0CBIMG003/screenshot_480.png",
         },
       },
       {
         _tag: "FileUpserted",
         file: {
-          id: id("F0CBGONE004"),
-          name: "F0CBGONE004",
+          id: id("F0000000124"),
+          name: "F0000000124",
           title: null,
           mimeType: null,
           fileType: null,
@@ -419,7 +417,7 @@ describe("messageChanges on hand-made messages", () => {
       {
         _tag: "FileUpserted",
         file: {
-          id: id("F0CBMYST005"),
+          id: id("F0000000125"),
           name: "board",
           title: null,
           mimeType: null,
@@ -436,19 +434,19 @@ describe("messageChanges on hand-made messages", () => {
         source: { url: null, thumbUrl: null },
       },
     ]);
-    expect(upserted(all, "1792900300.000400").fileIds).toEqual(
+    expect(upserted(all, "1792900300.000057").fileIds).toEqual(
       [
-        "F0CBFILE001",
-        "F0CBFILE002",
+        "F0000000121",
+        "F0000000122",
         "F0CBIMG003",
-        "F0CBGONE004",
-        "F0CBMYST005",
+        "F0000000124",
+        "F0000000125",
       ].map(id)
     );
   });
 
   test("me_message is kind me with parsed mrkdwn", () => {
-    const message = upserted(mapOne(human.me), "1792900400.000500");
+    const message = upserted(mapOne(human.me), "1792900400.000058");
     expect(message.kind).toBe("me");
     expect(message.content).toEqual({
       blocks: [
@@ -465,12 +463,12 @@ describe("messageChanges on hand-made messages", () => {
 
   test("a message permalink unfurl becomes a MessageShare", () => {
     expect(
-      upserted(mapOne(human.share), "1792900500.000600").attachments
+      upserted(mapOne(human.share), "1792900500.000059").attachments
     ).toEqual([
       {
         _tag: "MessageShare",
-        conversationExternalId: id("C0CBU6N0XKK"),
-        messageId: id("1792800000.000100"),
+        conversationExternalId: id("C0000000109"),
+        messageId: id("1792800000.000006"),
         preview: {
           authorName: "Maya",
           authorIconUrl: null,
@@ -497,16 +495,16 @@ describe("messageChanges on hand-made messages", () => {
             is_reply_unfurl: true,
             message_blocks: [
               {
-                team: "T0CB9435L4X",
-                channel: "C0CBU6N0XKK",
-                ts: "1792800000.000100",
+                team: "T0000000138",
+                channel: "C0000000109",
+                ts: "1792800000.000006",
                 message: { blocks },
               },
             ],
           },
         ],
       }),
-      "1792900500.000600"
+      "1792900500.000059"
     ).attachments;
     expect(attachment).toMatchObject({
       _tag: "MessageShare",
@@ -519,27 +517,27 @@ describe("messageChanges on hand-made messages", () => {
     const file = all[0];
     expect(file?._tag).toBe("FileUpserted");
     expect(file?._tag === "FileUpserted" ? file.file.id : null).toBe(
-      id("F0CBSHARE01")
+      id("F0000000128")
     );
-    const message = upserted(all, "1792900550.000650");
-    expect(message.fileIds).toEqual([id("F0CBSHARE01")]);
+    const message = upserted(all, "1792900550.000060");
+    expect(message.fileIds).toEqual([id("F0000000128")]);
     expect(message.attachments).toEqual([
       {
         _tag: "MessageShare",
-        conversationExternalId: id("C0CBQDNEGDU"),
-        messageId: id("1792800100.000200"),
-        fileIds: [id("F0CBSHARE01")],
+        conversationExternalId: id("C0000000108"),
+        messageId: id("1792800100.000007"),
+        fileIds: [id("F0000000128")],
         preview: {
-          authorName: "Parity Tester",
+          authorName: "Alex Rivera",
           authorIconUrl: null,
-          text: "Messing around with this endpoint, seeing a 500",
+          text: "The sample import returned an error",
         },
       },
     ]);
   });
 
   test("a rich_text block next to other blocks keeps its own text as content and every block in order", () => {
-    const message = upserted(mapOne(human.mixedBlocks), "1792900600.000700");
+    const message = upserted(mapOne(human.mixedBlocks), "1792900600.000061");
     expect(message.content).toEqual({
       blocks: [
         { _tag: "Section", inlines: [{ _tag: "Text", text: "Weekly report" }] },
@@ -560,7 +558,7 @@ describe("messageChanges on hand-made messages", () => {
         ...human.mixedBlocks,
         blocks: [{ type: "future_block", payload: { x: 1 } }],
       }),
-      "1792900600.000700"
+      "1792900600.000061"
     );
     expect(message.content).toEqual({
       blocks: [
@@ -579,12 +577,12 @@ describe("messageChanges on hand-made messages", () => {
     const message = upserted(
       mapOne({
         type: "message",
-        user: "U0CBNGCUAKY",
+        user: "U0000000143",
         ts: "1792900900.000100",
         text: "links",
         attachments: [
           {
-            original_url: "https://docs.useautumn.com/pricing",
+            original_url: "https://example.com/docs/pricing",
             title: "Pricing models",
             text: "Usage, credits, seats",
             thumb_url: "https://img/thumb.png",
@@ -671,7 +669,7 @@ describe("messageChanges on hand-made messages", () => {
       mapOne({
         type: "message",
         subtype: "tombstone",
-        user: "USLACKBOT",
+        user: "sample-room-8BOT",
         ts: "1792900950.000100",
         text: "This message was deleted.",
         hidden: true,
@@ -685,7 +683,7 @@ describe("messageChanges on hand-made messages", () => {
   });
 
   test("legacy colors are normalised and a bare attachment shows its fallback", () => {
-    const message = upserted(mapOne(human.legacyColors), "1792900800.000900");
+    const message = upserted(mapOne(human.legacyColors), "1792900800.000064");
     expect(message.author).toEqual({
       _tag: "App",
       appId: id("B0CBLEGACY"),
@@ -741,7 +739,7 @@ describe("subtypes", () => {
     [
       system.join,
       "1792901000.000100",
-      { _tag: "joined", memberId: "U0CBQ8M13UN", inviterId: null },
+      { _tag: "joined", memberId: "U0000000145", inviterId: null },
     ],
     [
       system.groupJoinWithoutUser,
@@ -751,7 +749,7 @@ describe("subtypes", () => {
     [
       system.leave,
       "1792901000.000200",
-      { _tag: "left", memberId: "U0CBM391DGD" },
+      { _tag: "left", memberId: "U0000000142" },
     ],
     [
       system.topic,
@@ -766,7 +764,7 @@ describe("subtypes", () => {
     [
       system.rename,
       "1792901000.000500",
-      { _tag: "renamed", oldName: "parity-old", name: "parity" },
+      { _tag: "renamed", oldName: "sample-room-2-old", name: "sample-room-2" },
     ],
     [system.archive, "1792901000.000600", { _tag: "archived" }],
     [system.unarchive, "1792901000.000650", { _tag: "unarchived" }],
@@ -784,7 +782,7 @@ describe("subtypes", () => {
         _tag: "huddle",
         startedAt: new Date(1_792_901_001_000),
         endedAt: new Date(1_792_902_801_000),
-        memberIds: ["U0CBNGCUAKY", "U0CBQ8M13UN"],
+        memberIds: ["U0000000143", "U0000000145"],
       },
     ],
     [
@@ -794,7 +792,7 @@ describe("subtypes", () => {
         _tag: "huddle",
         startedAt: new Date(1_792_901_001_000),
         endedAt: null,
-        memberIds: ["U0CBNGCUAKY"],
+        memberIds: ["U0000000143"],
       },
     ],
     [
@@ -834,19 +832,19 @@ describe("message authors", () => {
     const message = upserted(
       mapOne({
         type: "message",
-        ts: "1792900601.101979",
-        user: "U0CBNGCUAKY",
-        bot_id: "B0CBU883WQZ",
-        app_id: "A0CBL4DE4FM",
+        ts: "1792900601.101062",
+        user: "U0000000143",
+        bot_id: "B0000000104",
+        app_id: "A0000000101",
         display_as_bot: false,
         upload: true,
         text: "step 12 proxy image check",
       }),
-      "1792900601.101979"
+      "1792900601.101062"
     );
     expect(message.author).toEqual({
       _tag: "Member",
-      memberId: id("U0CBNGCUAKY"),
+      memberId: id("U0000000143"),
     });
   });
 
@@ -854,13 +852,13 @@ describe("message authors", () => {
     const message = upserted(
       mapOne({
         type: "message",
-        ts: "1792900229.574919",
-        user: "U0CBQCDCYVC",
-        bot_id: "B0CBU883WQZ",
-        app_id: "A0CBL4DE4FM",
+        ts: "1792900229.574056",
+        user: "U0000000146",
+        bot_id: "B0000000104",
+        app_id: "A0000000101",
         text: "latency probe",
       }),
-      "1792900229.574919"
+      "1792900229.574056"
     );
     expect(message.author._tag).toBe("App");
   });
