@@ -60,7 +60,7 @@ if (process.argv.includes("--update")) {
 
 if (added.length > 0) {
   console.error(
-    `Comments are banned. Name things so the code explains itself, record decisions in docs/adr, and file issues for hacks (see .agents/skills/delete-comment).\n${added.map(describe).join("\n")}`
+    `Comments are banned. Name things so the code explains itself, record decisions in the pull request, and file issues for hacks (see .agents/skills/delete-comment).\n${added.map(describe).join("\n")}`
   );
 }
 if (stale) {

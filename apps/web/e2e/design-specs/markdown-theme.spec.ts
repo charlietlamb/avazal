@@ -5,7 +5,9 @@ import { viewRendered, viewSource } from "../document-modes";
 const CONTENT =
   "---\nkind: project\n---\n\n# Northwind pilot plan\n\n## Next steps\n- [ ] Review `7.2` with Ana\n- Read [Pilot redlines](https://example.com)\n";
 for (const theme of ["light", "dark"]) {
-  test(`D2 Markdown theme renders and edits in ${theme}`, async ({ page }) => {
+  test(`D2 Markdown theme renders and edits in ${theme}`, async ({
+    page,
+  }, testInfo) => {
     await page.goto("/dev/canvas-outline");
     await viewSource(page);
     const editor = page.getByRole("textbox", { name: "Markdown document" });
@@ -26,7 +28,7 @@ for (const theme of ["light", "dark"]) {
       theme === "dark" ? "rgb(110, 231, 183)" : "rgb(4, 120, 87)"
     );
     await page.screenshot({
-      path: `../../.audit/files-sync/screenshots/d2-markdown-${theme}.png`,
+      path: testInfo.outputPath(`d2-markdown-${theme}.png`),
     });
     await editor.press("ControlOrMeta+End");
     await editor.press("Enter");

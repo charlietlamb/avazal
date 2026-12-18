@@ -4,10 +4,7 @@ import type { SpecBox } from "../design/artboards";
 import { comparePixels, type PixelReport } from "../design/compare";
 import { normalizeColor } from "../design/styles";
 
-const V2_DIR = new URL(
-  "../../../../docs/design/todo-sheet-v2/",
-  import.meta.url
-).pathname;
+const REFERENCE_DIR = new URL("./reference/", import.meta.url);
 
 const CHANNELS = 4;
 const MAX = 255;
@@ -69,7 +66,7 @@ export const compareSheetPixels = ({
   readonly reference: Buffer;
 } => {
   const cropped = frameOf(
-    readFileSync(`${V2_DIR}2x/${reference}@2x.png`),
+    readFileSync(new URL(`${reference}@2x.png`, REFERENCE_DIR)),
     panel,
     width,
     height

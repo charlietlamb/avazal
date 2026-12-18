@@ -141,7 +141,9 @@ test("hides in source mode and narrow panes without horizontal overflow", async 
 });
 
 for (const theme of ["light", "dark"]) {
-  test(`long outlines fit the canvas in ${theme}`, async ({ page }) => {
+  test(`long outlines fit the canvas in ${theme}`, async ({
+    page,
+  }, testInfo) => {
     await page.addInitScript(
       (value) => localStorage.setItem("theme", value),
       theme
@@ -163,13 +165,13 @@ for (const theme of ["light", "dark"]) {
     await last.press("Enter");
     await expect(last).toHaveAttribute("aria-current", "location");
     await page.screenshot({
-      path: `../../.audit/files-sync/screenshots/canvas-outline-${theme}.png`,
+      path: testInfo.outputPath(`canvas-outline-${theme}.png`),
     });
   });
 }
 
 for (const theme of ["light", "dark"]) {
-  test(`local preview in ${theme} and mobile`, async ({ page }) => {
+  test(`local preview in ${theme} and mobile`, async ({ page }, testInfo) => {
     await page.addInitScript(
       (value) => localStorage.setItem("theme", value),
       theme
@@ -181,7 +183,7 @@ for (const theme of ["light", "dark"]) {
     const rail = page.getByRole("navigation", { name: "Canvas sections" });
     await expect(rail).toBeVisible();
     await page.screenshot({
-      path: `../../.audit/files-sync/screenshots/canvas-outline-preview-${theme}.png`,
+      path: testInfo.outputPath(`canvas-outline-preview-${theme}.png`),
     });
     await page.setViewportSize({ width: 375, height: 812 });
     await expect(rail).toBeHidden();

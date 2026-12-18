@@ -24,7 +24,7 @@ if (process.argv.includes("--update")) {
 
 if (added.length > 0) {
   console.error(
-    `Time windows and regexes in asks and inbox code can only go down. Gather candidates and let Jev judge what a message means (docs/ledger/principles.md, principle 7).\n${added
+    `Time windows and regexes in asks and inbox code can only go down. Gather candidates and let Jev judge what a message means (.claude/skills/principle-model-judges).\n${added
       .flatMap((path) =>
         found(path).map(({ line, text }) => `  ${path}:${line}  ${text}`)
       )

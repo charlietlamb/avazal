@@ -3,7 +3,7 @@ import { ListItems, SurfaceFileInfo } from "@avazal/slack/schemas/surfaces";
 import { Either, Schema } from "effect";
 
 export const SLACK_POSITIONS_NOTE =
-  "Slack now returns item positions: update the Gaps in docs/design/todo-sheet-v2-spec.md";
+  "Slack now returns item positions: review the Todo list ordering contract";
 
 interface RawView {
   readonly columns?: unknown;

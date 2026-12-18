@@ -90,7 +90,7 @@ const canvasHeader = (page: Page) => page.locator(".canvas-document > header");
 for (const width of [375, 768, 1440]) {
   test(`Canvas header stays above the scrolling document at ${width}px`, async ({
     page,
-  }) => {
+  }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     await canvas(page, {
       title: "VeryLongUnbrokenCanvasTitle".repeat(12),
@@ -118,7 +118,7 @@ for (const width of [375, 768, 1440]) {
       await toolbar.evaluate((el) => el.scrollWidth <= el.clientWidth)
     ).toBe(true);
     await page.screenshot({
-      path: `../../.audit/files-sync/screenshots/save-scroll-${width}.png`,
+      path: testInfo.outputPath(`save-scroll-${width}.png`),
     });
   });
 }

@@ -7,7 +7,7 @@ description: The bar every Avazal surface must clear before it ships, so nobody 
 
 Avazal replaces Slack. A surface is done when a daily Slack user would not notice it is new, except that it feels better. "Close" is a failure: one jump, one off-grid value or one action that only works in Slack sends people back.
 
-Read alongside `design-system`, `no-layout-shift` and `docs/design/premium-audit.md` (current findings and proposed values).
+Read alongside `design-system` and `no-layout-shift`.
 
 ## Craft
 
@@ -24,7 +24,7 @@ Read alongside `design-system`, `no-layout-shift` and `docs/design/premium-audit
 - **Skeletons are pixel-exact.** Loading is the real component with placeholder data under `SkeletonScope`. Tracked boxes have equal x, y and height before and after load. No logo or spinner is the first paint of a surface that has rows. A warm revisit shows no skeleton.
 - **Nothing moves unless the user moved it.** Layout shift across a load is 0.
 - **Editing matches Slack.** If Slack lets you do it with a key, a click or a paste, Avazal does the same with the same keys, and the result reads back in Slack.
-- **Link-outs are debt.** Every "open in Slack" is a row in the parity ledger (`docs/design/coverage.md`) with frequency, owner and a failing test.
+- **Link-outs are debt.** Every "open in Slack" needs a tracking issue with frequency, owner and a failing test.
 
 ## Proof
 

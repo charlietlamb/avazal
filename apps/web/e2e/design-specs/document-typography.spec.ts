@@ -61,7 +61,7 @@ for (const theme of ["light", "dark"]) {
   for (const width of [1440, 375]) {
     test(`document blocks preserve geometry in ${theme} at ${width}px`, async ({
       page,
-    }) => {
+    }, testInfo) => {
       await page.setViewportSize({ width, height: 1000 });
       await page.addInitScript(
         (value) => localStorage.setItem("theme", value),
@@ -78,7 +78,7 @@ for (const theme of ["light", "dark"]) {
       await expectCodeGutters(page);
       const edited = await blocks(page);
       await page.screenshot({
-        path: `../../.audit/files-sync/screenshots/typography-${theme}-${width}-edit.png`,
+        path: testInfo.outputPath(`typography-${theme}-${width}-edit.png`),
         fullPage: true,
       });
       await page.goto("/dev/canvas-outline?sample=typography&reader=true");
@@ -92,7 +92,7 @@ for (const theme of ["light", "dark"]) {
       await expectCodeGutters(page);
       expect(await blocks(page)).toEqual(edited);
       await page.screenshot({
-        path: `../../.audit/files-sync/screenshots/typography-${theme}-${width}-read.png`,
+        path: testInfo.outputPath(`typography-${theme}-${width}-read.png`),
         fullPage: true,
       });
       expect(

@@ -189,7 +189,7 @@
   "bugs": {
     "url": "https://github.com/charlietlamb/avazal/issues"
   },
-  "homepage": "https://github.com/charlietlamb/avazal#readme",
+  "homepage": "https://github.com/charlietlamb/avazal",
   "overrides": {
     "prosemirror-model": "1.25.4",
     "rolldown": "1.2.19"

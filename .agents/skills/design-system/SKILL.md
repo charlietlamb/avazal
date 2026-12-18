@@ -8,7 +8,7 @@ description: Avazal's visual rules for the web app. Use before any UI work in ap
 Two sources, read both before you change any UI:
 
 - **Paper "Avazal · Design system"** (https://app.paper.design/file/01M8Y6WE0N3MNN2YDVSE67X1FN): the canonical boards. Page "00 · Foundations" holds the principles, colour, type, space, shape, depth and motion; page "01 · Components" holds buttons, pills, tabs, icons, menus, selectors, references, messages, dialogs, toasts, rows and the composer. Copy from these boards before drawing anything new.
-- `DESIGN.md` at the repo root: the same rules mapped to tokens and the file that implements each one.
+- `packages/ui/src/styles/theme.css`: the shipped design tokens.
 
 ## Hard rules
 
@@ -34,6 +34,6 @@ Every hit in a surface you touched is helper text to remove, not to keep.
 - Build components with the `composition-patterns` skill: compound parts (`List`, `List.Row`, `List.Actions`…) in `packages/ui`, no boolean prop modes, explicit variants.
 - Read values from Paper with `get_jsx` and `get_computed_styles`, never from screenshots.
 - Loading states follow the `no-layout-shift` skill.
-- Motion follows `docs/design/motion-spec.md` and the `motion` skill: token durations and curves only, and the four shared primitives.
-- When you add or change a shared component, update `DESIGN.md` and the matching Paper board in the same change.
+- Motion follows the `motion` skill: token durations and curves only, and the four shared primitives.
+- When you add or change a shared component, update the matching Paper board in the same change.
 - Preview new states on a dev route (`/dev/chat`, `/dev/sending-health`, `/dev/labels`, `/dev/drafts`, `/dev/mail`) in light and dark before wiring real data.

@@ -78,7 +78,7 @@ before_update_count() {
   plan="$(plan_migrations "$1")" || return 1
   grep -v '^before=\|^blocked=' <<<"$plan" | sed 's/^/migrations: /' >&2
   if grep -q '^blocked=' <<<"$plan"; then
-    echo "migrations: the running revision cannot serve the schema these produce. Split them expand/contract (docs/runbooks/deploy-server.md), or list each tag in packages/db/drizzle/breaking.json with the reason a short error window is acceptable." >&2
+    echo "migrations: the running revision cannot serve the schema these produce. Split them into an expand migration before the update and a contract migration after the new revision is healthy, or list each tag in packages/db/drizzle/breaking.json with the reason a short error window is acceptable." >&2
     return 1
   fi
   before="$(sed -n 's/^before=//p' <<<"$plan")"
@@ -122,7 +122,7 @@ check_migrations() {
       | select($accepted[0][.[0]] == null) | "\(.[0]) is \(.[1]): \(.[2])"')"
   if [ -n "$unaccepted" ]; then
     echo "$unaccepted" >&2
-    echo "The running revision cannot serve the schema these produce. Split them expand/contract (docs/runbooks/deploy-server.md), or list each tag in packages/db/drizzle/breaking.json with the reason a short error window is acceptable." >&2
+    echo "The running revision cannot serve the schema these produce. Split them into an expand migration before the update and a contract migration after the new revision is healthy, or list each tag in packages/db/drizzle/breaking.json with the reason a short error window is acceptable." >&2
     return 1
   fi
 }

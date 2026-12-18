@@ -102,7 +102,7 @@ test("Code blocks do not offer prose formatting", async ({ page }) => {
 for (const theme of ["light", "dark"] as const) {
   test(`Toolbar and custom menu fit a narrow editor in ${theme}`, async ({
     page,
-  }) => {
+  }, testInfo) => {
     await page.emulateMedia({ colorScheme: theme });
     await page.setViewportSize({ width: 768, height: 900 });
     const editor = await selectedText(page);
@@ -115,7 +115,7 @@ for (const theme of ["light", "dark"] as const) {
       page.getByRole("menuitem", { name: "Heading 1", exact: true })
     ).toBeVisible();
     await page.screenshot({
-      path: `../../.audit/files-sync/screenshots/editor-toolbar-${theme}.png`,
+      path: testInfo.outputPath(`editor-toolbar-${theme}.png`),
     });
     await page.keyboard.press("Escape");
     await expect(editor).toBeFocused();
