@@ -27,6 +27,12 @@ it.effect("a denied check is answered from cache until it expires", () =>
     for (const _ of [1, 2, 3, 4, 5]) {
       expect(yield* Effect.flip(denials("canvas", check))).toBe("hidden");
     }
+    yield* Effect.useSpan("DocumentSourceAccess.check", (span) =>
+      Effect.gen(function* () {
+        expect(yield* Effect.flip(denials("canvas", check))).toBe("hidden");
+        expect(span.attributes.get("access.path")).toBe("cached_denial");
+      }).pipe(Effect.withParentSpan(span))
+    );
     expect(yield* calls).toBe(1);
 
     yield* TestClock.adjust("5 minutes");
