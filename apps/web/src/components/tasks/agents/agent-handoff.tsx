@@ -124,6 +124,7 @@ export function AgentHandoff({
         aria-label="Agent handoff"
         className="w-83 rounded-lg border border-line-strong text-xs leading-4 [scrollbar-gutter:auto]"
         finalFocus={trigger}
+        initialFocus={activeRun === null && pickerOpen ? false : undefined}
         onKeyDown={
           activeRun === null
             ? (event) => {
