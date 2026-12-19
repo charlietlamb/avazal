@@ -4,9 +4,11 @@ import { markConnectPending } from "@/chat/connect/connect-pending";
 import { linkAcrossOrigins } from "@/lib/auth/auth-linking";
 import { desktop } from "@/lib/desktop/desktop";
 
-export const connectChat = async (
+const connecting = new Map<ChatProviderId, Promise<void>>();
+
+const startConnect = async (
   providerId: ChatProviderId,
-  callbackPath: string = CHAT_CONNECT_RESULT_PATH
+  callbackPath: string
 ) => {
   await linkAcrossOrigins(providerId, {
     callbackPath,
@@ -15,4 +17,19 @@ export const connectChat = async (
   if (desktop !== null) {
     markConnectPending(providerId);
   }
+};
+
+export const connectChat = (
+  providerId: ChatProviderId,
+  callbackPath: string = CHAT_CONNECT_RESULT_PATH
+) => {
+  const pending = connecting.get(providerId);
+  if (pending !== undefined) {
+    return pending;
+  }
+  const started = startConnect(providerId, callbackPath).finally(() => {
+    connecting.delete(providerId);
+  });
+  connecting.set(providerId, started);
+  return started;
 };

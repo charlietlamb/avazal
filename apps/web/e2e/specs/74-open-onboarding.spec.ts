@@ -1,3 +1,4 @@
+import { LINK_TICKET_PATH } from "@avazal/schema/desktop/bridge";
 import { expect, type Page, test } from "@playwright/test";
 import { chatSidebar } from "../chat";
 import { useFakeGoogleSignIn } from "../google-sign-in";
@@ -88,11 +89,19 @@ test("a new Google identity without a plan retries Slack consent and returns to 
   await slackControl("/join", { channel: SLACK.general, user: NEW_SLACK_USER });
   await slackControl("/consent-as", { user: NEW_SLACK_USER });
   await slackControl("/refuse-consent?error=invalid_scope", {});
-  await connectSlack(page).click();
+  let linkStarts = 0;
+  await page.route(`**${LINK_TICKET_PATH}`, async (route) => {
+    linkStarts += 1;
+    await new Promise<void>((resolve) => setTimeout(resolve, 250));
+    await route.continue();
+  });
+  await expectHydrated(connectSlack(page));
+  await connectSlack(page).dblclick();
   const rejected = toasts(page).filter({
     hasText: "Slack couldn't be connected",
   });
   await expect(rejected).toBeVisible({ timeout: READY_MS });
+  expect(linkStarts).toBe(1);
 
   await slackControl("/refuse-consent", {});
   await rejected.getByRole("button", { name: "Retry" }).click();
@@ -116,7 +125,15 @@ test("a new Google identity without a plan retries Slack consent and returns to 
   await page.goto("/w/settings/slack-import");
   const importGeneral = page.getByRole("switch", { name: "Import #general" });
   await expect(importGeneral).toBeEnabled({ timeout: READY_MS });
+  const savedImport = page.waitForResponse(
+    (response) =>
+      response.request().method() === "PUT" &&
+      new URL(response.url()).pathname.startsWith(
+        `${WORKSPACES}/${workspace}/import/`
+      )
+  );
   await importGeneral.click();
+  expect((await savedImport).ok()).toBe(true);
   await expect(importGeneral).toBeChecked();
   await expect(await openGeneral(page, workspace)).toBeEditable({
     timeout: READY_MS,
