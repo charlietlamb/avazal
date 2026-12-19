@@ -8,6 +8,7 @@ import {
   VIEWER,
 } from "@avazal/schema/tasks/tasks";
 import {
+  AGENT_CARD_TASKS,
   AGENT_FIELD,
   AGENT_FIELD_TASKS,
 } from "@/components/dev/todo-sheet/todo-agent-field";
@@ -272,6 +273,12 @@ const SCENES = {
   "agent-field": scene({
     fields: [AGENT_FIELD],
     tasks: AGENT_FIELD_TASKS,
+    view: edited({ hidden: AGENT_HIDDEN }),
+    width: FULL,
+  }),
+  "agent-card": scene({
+    fields: [AGENT_FIELD],
+    tasks: AGENT_CARD_TASKS,
     view: edited({ hidden: AGENT_HIDDEN }),
     width: FULL,
   }),
