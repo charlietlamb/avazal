@@ -32,6 +32,10 @@ export const workspaceState = (
   return sync.complete < sync.conversations ? "importing" : "live";
 };
 
+export const slackHistoryUnavailable = (connection: WorkspaceConnection) =>
+  connection.workspace.provider === "slack" &&
+  (connection.sync?.conversations ?? 0) === 0;
+
 export const isSyncing = (connection: WorkspaceConnection) => {
   const state = workspaceState(connection);
   return state === "connecting" || state === "syncing";

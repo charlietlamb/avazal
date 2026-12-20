@@ -7,6 +7,7 @@ import {
 } from "@avazal/schema/chat/ids";
 import {
   selectConnection,
+  slackHistoryUnavailable,
   workspaceState,
 } from "@/chat/workspace/workspace-state";
 
@@ -82,6 +83,25 @@ describe("workspace state", () => {
       "disconnected",
       "live",
     ]);
+  });
+
+  test("distinguishes no eligible Slack history from working chat", () => {
+    const live = connection("live");
+    expect(workspaceState(live)).toBe("live");
+    expect(slackHistoryUnavailable(live)).toBe(true);
+    expect(
+      slackHistoryUnavailable(
+        connection("queued", {
+          sync: { conversations: 1, backfilled: 0, complete: 0 },
+        })
+      )
+    ).toBe(false);
+    expect(
+      slackHistoryUnavailable({
+        ...live,
+        workspace: { ...live.workspace, provider: "sandbox" },
+      })
+    ).toBe(false);
   });
 
   test("selects the requested workspace, else the first", () => {
