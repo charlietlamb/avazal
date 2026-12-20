@@ -51,9 +51,9 @@ export const makeOperations = (state: FakeState): GmailFakeOperations => {
       Effect.sync(() => {
         state.latencyMs = Duration.toMillis(latency);
       }),
-    failNext: (path, status) =>
+    failNext: (path, status, reason) =>
       Effect.sync(() => {
-        state.failures.push({ path, status });
+        state.failures.push({ path, status, ...(reason ? { reason } : {}) });
       }),
     rateLimit: (retryAfter) =>
       Effect.gen(function* () {

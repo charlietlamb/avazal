@@ -26,6 +26,7 @@ export interface FakeAlias {
 
 interface FakeFailure {
   readonly path: string;
+  readonly reason?: string;
   readonly status: number;
 }
 

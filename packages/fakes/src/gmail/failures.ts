@@ -20,5 +20,10 @@ export const injectedFailure = (state: FakeState, pathname: string) => {
   const failure = takeFirst(state.failures, (entry) => entry.path === key);
   return failure === undefined
     ? undefined
-    : apiError(failure.status, "UNAVAILABLE", "The service is unavailable.");
+    : apiError(
+        failure.status,
+        "UNAVAILABLE",
+        "Injected failure.",
+        failure.reason
+      );
 };

@@ -1,26 +1,147 @@
 import { expect } from "bun:test";
+import { Calendars } from "@avazal/calendar/repositories/calendars";
 import { Database } from "@avazal/db/client";
-import { mailMessage, mailThread } from "@avazal/db/schema";
+import { mailAccount, mailMessage, mailThread } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
 import { testJobQueueConfig } from "@avazal/jobs/test-job-queue";
 import { MailStore } from "@avazal/mail/repositories/mail-store";
+import { MailJobs } from "@avazal/mail/services/mail-jobs";
 import { NotifyMailbox } from "@avazal/mail/services/sync/notify-mailbox";
 import { MailSync } from "@avazal/mail/services/sync/sync-mailbox";
+import { toMailAccountId } from "@avazal/schema/mail/events";
+import { scopesFor } from "@avazal/schema/providers/capability";
+import { startLink } from "@avazal/testing/auth-session";
 import { TestQueue } from "@avazal/testing/aws/test-queue";
 import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";
 import { and, eq, sql } from "drizzle-orm";
-import { Clock, Effect } from "effect";
+import { Clock, Effect, Layer } from "effect";
+import { GrantFollowUpsLive } from "../../src/adapters/grant-follow-ups";
 import { messagesOf, threadsOf } from "../security/sealed-mail";
 import { jobsSettled } from "../worker/jobs-settled";
 import {
   accountState,
   connect,
   events,
+  signUpWithSession,
+  WEB_URL,
   WorkerHarness,
 } from "../worker/worker-harness";
 
 const DAY_MS = 86_400_000;
+
+it.live(GrantFollowUpsLive.pipe(Layer.provideMerge(WorkerHarness)), 60_000)(
+  "WorkerLive without a Gmail grant",
+  (it) => {
+    it.effect("skips old jobs and resumes the same mailbox after consent", () =>
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        const db = yield* Database;
+        const jobs = yield* MailJobs;
+        const sync = yield* MailSync;
+        const session = yield* signUpWithSession("identity-only");
+        const scopes = scopesFor(["mail", "calendar"]);
+        yield* fake.denyScopes(
+          scopes.filter((scope) => scope.startsWith("https://"))
+        );
+        const consent = Effect.gen(function* () {
+          const authorize = yield* startLink(session, {
+            providerId: "gmail",
+            callbackURL: `${WEB_URL}/inbox`,
+            scopes,
+          });
+          const redirect = yield* Effect.promise(() =>
+            fetch(authorize, { redirect: "manual" })
+          );
+          const callback = new URL(redirect.headers.get("location") ?? "");
+          yield* Effect.promise(() =>
+            session.get(`${callback.pathname}${callback.search}`)
+          );
+        });
+        yield* consent;
+        const mailboxId = Effect.promise(async () => {
+          const [mailbox] = await db
+            .select({ id: mailAccount.id })
+            .from(mailAccount);
+          return toMailAccountId(mailbox?.id);
+        });
+        const accountId = yield* mailboxId;
+        const apiRequests = () =>
+          Effect.map(fake.requests(), (requests) =>
+            requests.filter(({ path }) => path.startsWith("/gmail/"))
+          );
+        yield* jobsSettled;
+        expect((yield* accountState(accountId))?.status).toBe("ReauthRequired");
+        expect(yield* apiRequests()).toEqual([]);
+
+        yield* Effect.promise(() =>
+          db
+            .update(mailAccount)
+            .set({
+              status: "Degraded",
+              statusReason: "gmail 403",
+              updatedAt: new Date(0),
+            })
+            .where(eq(mailAccount.id, accountId))
+        );
+        expect(yield* sync.sweepStale()).toBe(1);
+        yield* eventually(
+          accountState(accountId),
+          (state) => state?.status === "ReauthRequired"
+        );
+        yield* jobs.enqueue({
+          _tag: "BackfillPage",
+          accountId,
+          phase: "headers",
+          pageToken: "old",
+        });
+        yield* jobsSettled;
+        expect(yield* apiRequests()).toEqual([]);
+        expect(yield* sync.sweepStale()).toBe(0);
+
+        yield* fake.denyScopes(
+          scopesFor(["mail"]).filter((scope) => scope.startsWith("https://"))
+        );
+        yield* consent;
+        const calendars = yield* Calendars;
+        yield* eventually(calendars.list(accountId), (stored) =>
+          stored.some(({ cursor }) => cursor !== undefined)
+        );
+        expect(yield* apiRequests()).toEqual([]);
+        expect((yield* accountState(accountId))?.status).toBe("ReauthRequired");
+        expect(yield* sync.sweepStale()).toBe(0);
+
+        yield* consent;
+        expect(yield* mailboxId).toBe(accountId);
+        yield* eventually(
+          accountState(accountId),
+          (state) => state?.status === "Live"
+        );
+        expect(yield* apiRequests()).not.toEqual([]);
+      })
+    );
+  }
+);
+
+it.live(WorkerHarness, 60_000)(
+  "WorkerLive rejects a Gmail scope error",
+  (it) => {
+    it.effect("acknowledges an explicit Gmail scope rejection", () =>
+      Effect.gen(function* () {
+        const fake = yield* GmailFake;
+        yield* fake.failNext("/profile", 403, "insufficientPermissions");
+        const accountId = yield* connect("scope-rejected");
+        yield* jobsSettled;
+        expect((yield* accountState(accountId))?.status).toBe("ReauthRequired");
+        expect(yield* (yield* MailSync).sweepStale()).toBe(0);
+        const requests = yield* fake.requests();
+        expect(
+          requests.filter(({ path }) => path.endsWith("/profile"))
+        ).toHaveLength(1);
+      })
+    );
+  }
+);
 
 const historyCalls = Effect.flatMap(GmailFake, (fake) =>
   Effect.map(

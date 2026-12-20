@@ -10,10 +10,11 @@ import type {
   RateLimited,
   Transient,
 } from "@avazal/schema/providers/errors";
-import { Context, Effect, Layer } from "effect";
-import { isActive } from "../../domain/account";
+import { Context, DateTime, Effect, Layer } from "effect";
+import { GMAIL_SCOPE_MISSING, isActive } from "../../domain/account";
 import type { ProviderUnavailable } from "../../domain/errors";
 import type { ReadyMessages } from "../../ports/ready-messages";
+import { MailAccounts } from "../../repositories/accounts/mail-accounts";
 import {
   type AccountSyncState,
   MailStore,
@@ -70,6 +71,7 @@ export const MailSyncLive = Layer.effect(
   Effect.gen(function* () {
     const context = yield* Effect.context<Dependencies>();
     const store = yield* MailStore;
+    const mailboxes = yield* MailAccounts;
     const runner = yield* SyncRunner;
     const gmailResource = yield* makeGmailResource;
     const gmailFleet = yield* makeGmailFleet;
@@ -87,9 +89,18 @@ export const MailSyncLive = Layer.effect(
     ) =>
       Effect.gen(function* () {
         const account = yield* store.load(accountId);
-        if (account) {
-          yield* body(account);
+        if (!(account && isActive(account.status))) {
+          return;
         }
+        if (account.gmailGrantMissing) {
+          yield* mailboxes.applySignal(
+            accountId,
+            { _tag: "AuthRevoked", reason: GMAIL_SCOPE_MISSING },
+            yield* DateTime.nowAsDate
+          );
+          return;
+        }
+        yield* body(account);
       }).pipe(
         Effect.catchTag("ProviderUnavailable", ({ provider }) =>
           Effect.logWarning("mail provider unavailable, job skipped").pipe(
@@ -114,15 +125,13 @@ export const MailSyncLive = Layer.effect(
       options = { failOnTransient: true }
     ) =>
       job(accountId, name, (account) =>
-        isActive(account.status)
-          ? body(account).pipe(
-              withSyncSignals(
-                (signal) =>
-                  gmailSignals(account)(signal).pipe(Effect.provide(context)),
-                options
-              )
-            )
-          : Effect.void
+        body(account).pipe(
+          withSyncSignals(
+            (signal) =>
+              gmailSignals(account)(signal).pipe(Effect.provide(context)),
+            options
+          )
+        )
       );
 
     return MailSync.of({

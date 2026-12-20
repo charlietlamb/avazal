@@ -36,7 +36,11 @@ export interface GmailFakeOperations {
   readonly deliver: (input: FakeMessageInput) => Effect.Effect<StoredMessage>;
   readonly denyScopes: (scopes: readonly string[]) => Effect.Effect<void>;
   readonly expireHistory: () => Effect.Effect<void>;
-  readonly failNext: (path: string, status: number) => Effect.Effect<void>;
+  readonly failNext: (
+    path: string,
+    status: number,
+    reason?: string
+  ) => Effect.Effect<void>;
   readonly fileAsSpam: (address: string) => Effect.Effect<void>;
   readonly labelsOf: (
     messageId: string

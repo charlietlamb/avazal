@@ -62,3 +62,11 @@ export const hasCapability = (
   scope: string | null,
   capability: Capability
 ): boolean => grantState(scope, capability) === "granted";
+
+export const hasGmailSyncScope = (scope: string | null): boolean => {
+  const granted = scopeSet(scope);
+  return (
+    granted.has("https://mail.google.com/") ||
+    CAPABILITY_SCOPES.mail.every((required) => holds(granted, required))
+  );
+};

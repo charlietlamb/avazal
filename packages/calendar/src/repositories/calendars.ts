@@ -1,7 +1,10 @@
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { calendarCalendar, mailAccount } from "@avazal/db/schema";
-import { SYNCING_STATUSES } from "@avazal/mail/domain/account";
+import {
+  GMAIL_SCOPE_MISSING,
+  SYNCING_STATUSES,
+} from "@avazal/mail/domain/account";
 import { connectedViewerAccountIds } from "@avazal/mail/repositories/viewer";
 import { CalendarView } from "@avazal/schema/calendar/api";
 import { makeId } from "@avazal/schema/ids/make-id";
@@ -208,7 +211,13 @@ export const CalendarsLive = Layer.effect(
           .from(mailAccount)
           .where(
             and(
-              inArray(mailAccount.status, [...SYNCING_STATUSES]),
+              or(
+                inArray(mailAccount.status, [...SYNCING_STATUSES]),
+                and(
+                  eq(mailAccount.status, "ReauthRequired"),
+                  eq(mailAccount.statusReason, GMAIL_SCOPE_MISSING)
+                )
+              ),
               withoutCalendars
                 ? notExists(
                     db
@@ -238,6 +247,7 @@ export const CalendarsLive = Layer.effect(
               organizationId: mailAccount.organizationId,
               scope: mailAccount.scope,
               status: mailAccount.status,
+              statusReason: mailAccount.statusReason,
             })
             .from(mailAccount)
             .where(eq(mailAccount.id, accountId))
@@ -248,9 +258,11 @@ export const CalendarsLive = Layer.effect(
                   accountId,
                   organizationId: row.organizationId,
                   scope: row.scope,
-                  active: SYNCING_STATUSES.some(
-                    (status) => status === row.status
-                  ),
+                  active:
+                    SYNCING_STATUSES.some((status) => status === row.status) ||
+                    (row.status === "ReauthRequired" &&
+                      row.statusReason === GMAIL_SCOPE_MISSING &&
+                      hasCapability(row.scope, "calendar")),
                 }
               : undefined
           ),

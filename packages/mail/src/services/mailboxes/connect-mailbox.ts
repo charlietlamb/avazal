@@ -3,6 +3,10 @@ import type { LinkedAccount } from "@avazal/auth/account-hooks";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import { MailAccountId } from "@avazal/schema/mail/events";
 import {
+  hasCapability,
+  hasGmailSyncScope,
+} from "@avazal/schema/providers/capability";
+import {
   Context,
   DateTime,
   Effect,
@@ -11,6 +15,7 @@ import {
   PubSub,
   Schema,
 } from "effect";
+import { GMAIL_SCOPE_MISSING } from "../../domain/account";
 import {
   MailboxWithoutOrganization,
   WrongGoogleAccount,
@@ -72,6 +77,25 @@ export const ConnectMailboxLive = Layer.effect(
         "backfill enqueue failed"
       ).pipe(Effect.annotateLogs({ accountId }));
 
+    const requireGmailConsent = (
+      accountId: MailAccountId,
+      scope: string | null,
+      at: Date
+    ) =>
+      mailboxes
+        .applySignal(
+          accountId,
+          { _tag: "AuthRevoked", reason: GMAIL_SCOPE_MISSING },
+          at
+        )
+        .pipe(
+          Effect.zipRight(
+            hasCapability(scope, "calendar")
+              ? PubSub.publish(reconnects, accountId)
+              : Effect.void
+          )
+        );
+
     const onAccountLinked = (
       account: LinkedAccount,
       organization: LinkOrganization
@@ -107,6 +131,10 @@ export const ConnectMailboxLive = Layer.effect(
         if (!created) {
           return;
         }
+        if (!hasGmailSyncScope(account.scope ?? null)) {
+          yield* requireGmailConsent(created, account.scope ?? null, at);
+          return created;
+        }
         yield* PubSub.publish(reconnects, created);
         yield* backfill(created);
         return created;
@@ -132,8 +160,18 @@ export const ConnectMailboxLive = Layer.effect(
         }
         yield* mailboxes.recordGrant(mailbox.id, account.scope ?? null);
         yield* mailboxes.clearTokenFailures(mailbox.id);
-        yield* PubSub.publish(reconnects, mailbox.id);
+        if (account.scope != null && !hasGmailSyncScope(account.scope)) {
+          yield* requireGmailConsent(
+            mailbox.id,
+            account.scope,
+            yield* DateTime.nowAsDate
+          );
+          return;
+        }
         if (mailbox.status._tag === "ReauthRequired") {
+          if (!hasGmailSyncScope(account.scope ?? null)) {
+            return;
+          }
           yield* mailboxes.applySignal(
             mailbox.id,
             { _tag: "Reconnected" },
@@ -141,6 +179,7 @@ export const ConnectMailboxLive = Layer.effect(
           );
           yield* backfill(mailbox.id);
         }
+        yield* PubSub.publish(reconnects, mailbox.id);
       }).pipe(
         Effect.withSpan("ConnectMailbox.onAccountUpdated"),
         Effect.annotateLogs({ authAccountId: account.id })
