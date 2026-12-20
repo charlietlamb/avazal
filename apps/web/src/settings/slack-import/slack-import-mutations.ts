@@ -3,6 +3,7 @@ import type { ImportSettings } from "@avazal/schema/chat/connections/import-sett
 import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat/ids";
 import type { QueryClient } from "@tanstack/react-query";
 import { setChannelImport, setImportMode } from "@/chat/api/workspace-api";
+import { chatKeys } from "@/chat/data/chat-keys";
 import { sidebarQuery } from "@/chat/data/chat-queries";
 import { optimisticMutation } from "@/data/mutate";
 import {
@@ -49,6 +50,8 @@ const importSettingsMutation = <Vars>(
     run: (vars) =>
       workspaceId === null ? Promise.resolve() : write(workspaceId, vars),
     scope: () => importKeys(workspaceId),
+    succeeded: () =>
+      queryClient.invalidateQueries({ queryKey: chatKeys.workspaces }),
     patch: (vars) =>
       queryClient.setQueryData(
         importSettingsQuery(workspaceId).queryKey,

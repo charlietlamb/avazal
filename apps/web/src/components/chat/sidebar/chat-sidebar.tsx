@@ -12,7 +12,13 @@ import {
   conversationSearch,
   useChatNavigate,
 } from "@/chat/view/use-chat-navigate";
+import {
+  slackHistoryUnavailable,
+  type WorkspaceState,
+} from "@/chat/workspace/workspace-state";
 import { ActivitySidebar } from "@/components/chat/activity/sidebar/activity-sidebar";
+import { SlackHistoryImportNotice } from "@/components/chat/connect/slack-history-import-notice";
+import { SYNC_CARD } from "@/components/chat/connect/sync-card-class";
 import { ChatSidebarHead } from "@/components/chat/sidebar/chat-sidebar-head";
 import { ChatSidebarNav } from "@/components/chat/sidebar/chat-sidebar-nav";
 import { SidebarSections } from "@/components/chat/sidebar/sections/sidebar-sections";
@@ -23,6 +29,14 @@ import { useShortcutCommand } from "@/keyboard/use-command-keys";
 import { usePaneId } from "@/panes/pane-context";
 import { MAIN_PANE } from "@/panes/pane-layout";
 import { focusPane } from "@/panes/pane-store";
+
+const missingSlackHistory = (
+  connection: WorkspaceConnection | null,
+  state: WorkspaceState | null
+) =>
+  connection !== null && state === "live" && slackHistoryUnavailable(connection)
+    ? connection
+    : null;
 
 export function ChatSidebar({
   connection,
@@ -56,6 +70,7 @@ export function ChatSidebar({
     sections,
     slackSidebar,
   });
+  const history = missingSlackHistory(connection, state);
   const navigate = useChatNavigate();
   const inPane = usePaneId() !== null;
   const markRead = useMarkConversationRead();
@@ -125,6 +140,12 @@ export function ChatSidebar({
               </div>
             )}
           </>
+        )}
+        {history === null ? null : (
+          <SlackHistoryImportNotice
+            className={SYNC_CARD}
+            connection={history}
+          />
         )}
       </PanelFrame.Sidebar>
     </Sidebar>

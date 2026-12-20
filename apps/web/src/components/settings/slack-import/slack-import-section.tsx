@@ -16,10 +16,17 @@ const MODE_LABELS: Record<ImportMode, string> = {
   selected: "Only channels I pick",
 };
 
-export function SlackImportSection() {
-  const slackImport = useSlackImportData();
+export function SlackImportSection({
+  onWorkspaceChange,
+  requestedWorkspace,
+}: {
+  readonly onWorkspaceChange: (workspace: ChatWorkspaceId) => void;
+  readonly requestedWorkspace: ChatWorkspaceId | undefined;
+}) {
+  const slackImport = useSlackImportData(requestedWorkspace);
   const actions = useSlackImportActions(slackImport.workspaceId);
   const { settings, slack, workspaceId } = slackImport;
+  const selection = workspaceId ?? requestedWorkspace;
   const names = Object.fromEntries(
     slack.map((connection) => [
       connection.workspace.id,
@@ -31,7 +38,22 @@ export function SlackImportSection() {
       return <SettingsNotice title="Admins only" />;
     }
     if (workspaceId === null) {
-      return <SettingsNotice title="No Slack workspace" />;
+      return (
+        <SettingsQueryState
+          noun="Slack workspaces"
+          query={slackImport.workspaces}
+        >
+          {() => (
+            <SettingsNotice
+              title={
+                requestedWorkspace === undefined
+                  ? "No Slack workspace"
+                  : "Slack workspace not available"
+              }
+            />
+          )}
+        </SettingsQueryState>
+      );
     }
     return (
       <SettingsQueryState
@@ -84,13 +106,15 @@ export function SlackImportSection() {
   return (
     <SettingsSection
       actions={
-        slack.length > 1 && workspaceId !== null ? (
+        slackImport.manager &&
+        selection !== undefined &&
+        (slack.length > 1 || (workspaceId === null && slack.length > 0)) ? (
           <OptionSelect<ChatWorkspaceId>
-            label={(value) => names[value] ?? "Slack"}
+            label={(value) => names[value] ?? "Select workspace"}
             name="Slack workspace"
-            onChange={slackImport.pickWorkspace}
+            onChange={onWorkspaceChange}
             options={slack.map((connection) => connection.workspace.id)}
-            value={workspaceId}
+            value={selection}
           />
         ) : null
       }

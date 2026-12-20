@@ -13,6 +13,7 @@ import {
 import { useWorkspaceActions } from "@/chat/workspace/use-workspace-actions";
 import { syncPercent } from "@/chat/workspace/workspace-state";
 import { SmallCheckIcon } from "@/components/chat/chat-icons";
+import { SlackHistoryImportNotice } from "@/components/chat/connect/slack-history-import-notice";
 import { SyncBar } from "@/components/chat/connect/sync-bar";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { ChatArt } from "@/components/shell/empty-art";
@@ -82,17 +83,17 @@ export function SyncCard({
           })}
           <List.Row className="h-8.5 py-0">
             <List.Text className="text-ink leading-5">
-              You can start using Avazal now.
+              Live chat is available.
             </List.Text>
           </List.Row>
         </List>
         {chosen === null ? (
           <div className="flex flex-col gap-1.5">
             <span className="text-ink-muted text-xs leading-4">
-              Message history to import
+              How far back to import
             </span>
             <Tabs
-              aria-label="Message history to import"
+              aria-label="How far back to import"
               className="w-full [&>*]:flex-1 [&>*]:whitespace-nowrap"
               size="md"
               variant="segmented"
@@ -120,6 +121,9 @@ export function SyncCard({
             from the workspace menu under Message history.
           </p>
         )}
+        {workspace.provider === "slack" ? (
+          <SlackHistoryImportNotice connection={connection} />
+        ) : null}
         {workspace.plan === "free" ? (
           <p className="text-ink-faint text-xs leading-4">
             {workspace.name} is on {label}'s free plan, so Avazal keeps the last
