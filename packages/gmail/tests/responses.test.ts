@@ -44,6 +44,42 @@ describe("failureFor", () => {
     expect(logged).toContain("reasons=unknown");
   });
 
+  test.each([
+    { errors: [{ reason: "insufficientPermissions" }] },
+    {
+      details: [
+        {
+          "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+          reason: "ACCESS_TOKEN_SCOPE_INSUFFICIENT",
+          domain: "googleapis.com",
+        },
+      ],
+    },
+  ])("requires reconnect only for explicit scope errors: %p", async (details) => {
+    const body = JSON.stringify({ error: details });
+    const { error } = await loggedLines(403, body);
+    expect(error._tag).toBe("AuthRevoked");
+    expect(
+      (
+        await Effect.runPromise(
+          Effect.flip(modifyFailureFor(403, body, undefined))
+        )
+      )._tag
+    ).toBe("AuthRevoked");
+  });
+
+  test.each([
+    { status: "PERMISSION_DENIED" },
+    { errors: [{ reason: "forbidden" }] },
+    { errors: [{ reason: "accessNotConfigured" }] },
+  ])("keeps ambiguous 403s retryable: %p", async (details) => {
+    const { error } = await loggedLines(
+      403,
+      JSON.stringify({ error: details })
+    );
+    expect(error._tag).toBe("Transient");
+  });
+
   test("other failures carry only the status", async () => {
     const { error } = await loggedLines(500, "canary-body");
     expect(error).toMatchObject({ _tag: "Transient", reason: "gmail 500" });

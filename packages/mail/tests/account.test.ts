@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { MailAccountStatus } from "@avazal/schema/mail/events";
 import {
   type AccountSignal,
+  GMAIL_SCOPE_MISSING,
   isActive,
   type SignalFor,
   transition,
@@ -97,6 +98,15 @@ describe("transition", () => {
       Reconnected: "Connecting",
       Disconnect: "Disconnected",
     });
+  });
+
+  test("ReauthRequired can record missing Gmail consent without reconnecting", () => {
+    expect(
+      transition(
+        { _tag: "ReauthRequired" },
+        { _tag: "AuthRevoked", reason: GMAIL_SCOPE_MISSING }
+      )
+    ).toEqual({ _tag: "ReauthRequired" });
   });
 
   test("Disconnected accepts no signal", () => {

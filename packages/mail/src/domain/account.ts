@@ -28,12 +28,16 @@ const inactive: ReadonlySet<StatusTag> = new Set(INACTIVE_STATUSES);
 export const isActive = (status: MailAccountStatus) =>
   !inactive.has(status._tag);
 
+export const GMAIL_SCOPE_MISSING = "gmail scope missing";
+
 export const AccountSignal = Schema.Union(
   Schema.TaggedStruct("BackfillStarted", {}),
   Schema.TaggedStruct("BackfillCompleted", {}),
   Schema.TaggedStruct("SyncFailed", { reason: Schema.String }),
   Schema.TaggedStruct("SyncRecovered", {}),
-  Schema.TaggedStruct("AuthRevoked", {}),
+  Schema.TaggedStruct("AuthRevoked", {
+    reason: Schema.optional(Schema.Literal(GMAIL_SCOPE_MISSING)),
+  }),
   Schema.TaggedStruct("Reconnected", {}),
   Schema.TaggedStruct("Disconnect", {})
 );
@@ -78,13 +82,17 @@ const transitions = {
     Disconnect: () => disconnected,
   },
   ReauthRequired: {
+    AuthRevoked: (signal: SignalOf<"AuthRevoked">) =>
+      signal.reason === GMAIL_SCOPE_MISSING ? reauthRequired : undefined,
     Reconnected: () => connecting,
     Disconnect: () => disconnected,
   },
   Disconnected: {},
 } satisfies {
   readonly [S in StatusTag]: {
-    readonly [G in SignalTag]?: (signal: SignalOf<G>) => MailAccountStatus;
+    readonly [G in SignalTag]?: (
+      signal: SignalOf<G>
+    ) => MailAccountStatus | undefined;
   };
 };
 
@@ -99,7 +107,7 @@ export const transition = <S extends MailAccountStatus>(
   signal: SignalFor<S>
 ): MailAccountStatus | undefined => {
   const table: Partial<
-    Record<SignalTag, (signal: never) => MailAccountStatus>
+    Record<SignalTag, (signal: never) => MailAccountStatus | undefined>
   > = transitions[current._tag];
   return table[signal._tag]?.(signal as never);
 };

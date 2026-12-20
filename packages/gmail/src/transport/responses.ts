@@ -1,10 +1,15 @@
 import {
   decodeErrorBody,
   errorReasons,
+  isInsufficientScope,
   isRateLimited,
 } from "@avazal/google-sync/domain/google-failure";
 import { Rejected } from "@avazal/mail/domain/errors";
-import { RateLimited, Transient } from "@avazal/schema/providers/errors";
+import {
+  AuthRevoked,
+  RateLimited,
+  Transient,
+} from "@avazal/schema/providers/errors";
 import { retryAfter as retryAfterHeader } from "@avazal/schema/providers/retry";
 import { Clock, Duration, Effect, Option, Schema } from "effect";
 
@@ -38,13 +43,17 @@ const isRejection = (status: number, body: string) =>
   status >= 400 &&
   status < 500 &&
   !NOT_REJECTIONS.has(status) &&
-  !isRateLimit(status, body);
+  !isRateLimit(status, body) &&
+  !isInsufficientScope(status, body);
 
 export const modifyFailureFor = (
   status: number,
   body: string,
   retryAfterHeader: string | undefined
-) =>
+): Effect.Effect<
+  never,
+  Rejected | AuthRevoked | NotFound | RateLimited | Transient
+> =>
   isRejection(status, body)
     ? Effect.fail(new Rejected({ reason: `gmail ${status}` }))
     : failureFor(status, body, retryAfterHeader);
@@ -68,6 +77,9 @@ export const failureFor = (
       return yield* new RateLimited({
         retryAfter: yield* retryAfter(body, retryAfterHeader),
       });
+    }
+    if (isInsufficientScope(status, body)) {
+      return yield* new AuthRevoked();
     }
     return yield* new Transient({ reason: `gmail ${status}` });
   });

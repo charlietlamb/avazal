@@ -9,6 +9,7 @@ const RATE_LIMIT_REASONS: ReadonlySet<string> = new Set([
 
 const ErrorBody = Schema.Struct({
   error: Schema.Struct({
+    details: Schema.optional(Schema.Array(Schema.Unknown)),
     message: Schema.optional(Schema.String),
     errors: Schema.optionalWith(
       Schema.Array(Schema.Struct({ reason: Schema.optional(Schema.String) })),
@@ -27,6 +28,23 @@ export const errorReasons = (body: string): readonly string[] =>
       error.errors.flatMap((entry) => (entry.reason ? [entry.reason] : []))
     ),
     Option.getOrElse(() => [])
+  );
+
+const ScopeErrorInfo = Schema.is(
+  Schema.Struct({
+    "@type": Schema.Literal("type.googleapis.com/google.rpc.ErrorInfo"),
+    domain: Schema.Literal("googleapis.com"),
+    reason: Schema.Literal("ACCESS_TOKEN_SCOPE_INSUFFICIENT"),
+  })
+);
+
+export const isInsufficientScope = (status: number, body: string) =>
+  status === 403 &&
+  Option.exists(
+    decodeErrorBody(body),
+    ({ error }) =>
+      error.errors.some(({ reason }) => reason === "insufficientPermissions") ||
+      (error.details?.some(ScopeErrorInfo) ?? false)
   );
 
 export const isRateLimited = (status: number, reasons: readonly string[]) =>

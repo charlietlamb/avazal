@@ -1,12 +1,23 @@
 import { Database } from "@avazal/db/client";
-import { mailMessage, mailPendingChange } from "@avazal/db/schema";
+import { mailAccount, mailMessage, mailPendingChange } from "@avazal/db/schema";
 import { ThreadAction } from "@avazal/schema/mail/ai";
 import {
   type MailAccountId,
   toMailAccountId,
 } from "@avazal/schema/mail/events";
-import { and, asc, eq, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  notInArray,
+  sql,
+} from "drizzle-orm";
 import { Effect, Schema } from "effect";
+import { INACTIVE_STATUSES } from "../../domain/account";
 import { withPendingActions } from "../../domain/thread-actions";
 import type { ProviderMessage } from "../../ports/mail-provider";
 import type { MailStoreShape } from "../mail-store";
@@ -116,10 +127,12 @@ const accountsWithUnpushed = (db: Db, requestedBefore: Date) =>
     db
       .selectDistinct({ accountId: mailPendingChange.accountId })
       .from(mailPendingChange)
+      .innerJoin(mailAccount, eq(mailAccount.id, mailPendingChange.accountId))
       .where(
         and(
           isNull(mailPendingChange.pushedAt),
-          lt(mailPendingChange.requestedAt, requestedBefore)
+          lt(mailPendingChange.requestedAt, requestedBefore),
+          notInArray(mailAccount.status, [...INACTIVE_STATUSES])
         )
       )
   ).pipe(

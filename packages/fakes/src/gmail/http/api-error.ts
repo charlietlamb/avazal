@@ -1,11 +1,16 @@
-export const apiError = (code: number, status: string, message: string) =>
+export const apiError = (
+  code: number,
+  status: string,
+  message: string,
+  reason = status
+) =>
   Response.json(
     {
       error: {
         code,
         message,
         status,
-        errors: [{ message, domain: "global", reason: status }],
+        errors: [{ message, domain: "global", reason }],
       },
     },
     { status: code }

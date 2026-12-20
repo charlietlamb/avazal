@@ -6,6 +6,7 @@ import {
   MailAccountStatus,
   MailEvent,
 } from "@avazal/schema/mail/events";
+import { hasGmailSyncScope } from "@avazal/schema/providers/capability";
 import { eq, sql } from "drizzle-orm";
 import { type Effect, Schema } from "effect";
 import {
@@ -99,6 +100,7 @@ export const applySignalInTx = async (
   const [row] = await tx
     .select({
       organizationId: mailAccount.organizationId,
+      scope: mailAccount.scope,
       status: mailAccount.status,
       statusReason: mailAccount.statusReason,
     })
@@ -110,12 +112,22 @@ export const applySignalInTx = async (
   }
   const current = statusOf(row);
   const next = transition(current, signal as SignalFor<MailAccountStatus>);
-  if (!next) {
+  const reason = signal._tag === "AuthRevoked" ? signal.reason : undefined;
+  if (!next || (reason && hasGmailSyncScope(row.scope))) {
+    return;
+  }
+  const columns = statusColumns(next);
+  const statusReason = reason ?? columns.statusReason;
+  if (
+    current._tag === "ReauthRequired" &&
+    next._tag === current._tag &&
+    row.statusReason === statusReason
+  ) {
     return;
   }
   await tx
     .update(mailAccount)
-    .set({ ...statusColumns(next), updatedAt: now })
+    .set({ ...columns, statusReason, updatedAt: now })
     .where(eq(mailAccount.id, accountId));
   await appendEvents(
     tx,

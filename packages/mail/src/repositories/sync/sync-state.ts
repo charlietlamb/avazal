@@ -4,6 +4,7 @@ import {
   type MailAccountId,
   toMailAccountId,
 } from "@avazal/schema/mail/events";
+import { hasGmailSyncScope } from "@avazal/schema/providers/capability";
 import { and, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import { Effect, Schema } from "effect";
@@ -54,6 +55,8 @@ export const makeSyncState = Effect.gen(function* () {
             organizationId: mailAccount.organizationId,
             authAccountId: mailAccount.authAccountId,
             gmailGrantGeneration: oauthAccount.gmailGrantGeneration,
+            grantScope: oauthAccount.scope,
+            mailboxScope: mailAccount.scope,
             updatedAt: mailAccount.updatedAt,
             status: mailAccount.status,
             statusReason: mailAccount.statusReason,
@@ -70,6 +73,11 @@ export const makeSyncState = Effect.gen(function* () {
                 accountId,
                 authAccountId: row.authAccountId,
                 gmailGrantGeneration: row.gmailGrantGeneration,
+                gmailGrantMissing:
+                  row.grantScope !== null &&
+                  row.mailboxScope !== null &&
+                  !hasGmailSyncScope(row.grantScope) &&
+                  !hasGmailSyncScope(row.mailboxScope),
                 updatedAt: row.updatedAt,
                 organizationId: row.organizationId,
                 status: statusOf(row),
