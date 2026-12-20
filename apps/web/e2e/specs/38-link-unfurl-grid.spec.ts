@@ -12,6 +12,8 @@ const ROOT = "Northwind signed page is live";
 const TWO = "Export script for Harbor is up";
 const THREE = "Call notes attached";
 const REPLY = "Copy on the hero needs one more pass";
+const SINGLE_REPLY =
+  "Thanks both. Let's walk Northwind through it on Thursday.";
 
 const unfurl = (slug: string, title: string, extra: object) => ({
   _tag: "Unfurl",
@@ -39,11 +41,18 @@ const GUIDE = unfurl("guide", "Pricing models", {
   thumbUrl: "/dev/logos/autumn.svg",
   text: "Usage, credits, seats and hybrid plans with one API.",
 });
+const SINGLE = unfurl("forecast", "Northwind planning and forecasting guide", {
+  imageUrl: "/dev/logos/autumn.svg",
+  imageSize: { width: 1200, height: 630 },
+  service: "Northwind Docs",
+  text: "Build forecasts, compare scenarios, and share reports with your team.",
+});
 
 const INJECTED: Record<string, readonly object[]> = {
   [TWO]: [DOCS, POST],
   [THREE]: [DOCS, POST, GUIDE],
   [REPLY]: [DOCS, POST],
+  [SINGLE_REPLY]: [SINGLE],
 };
 
 const withUnfurls = (value: unknown): unknown => {
@@ -152,6 +161,31 @@ test("link previews stack in the thread panel", async ({ page }, info) => {
   expect(post.x).toBe(docs.x);
   expect(post.y).toBeGreaterThan(docs.y + docs.height);
 });
+
+for (const colorScheme of ["dark", "light"] as const) {
+  test(`single image link preview fits the thread panel (${colorScheme})`, async ({
+    page,
+  }, info) => {
+    await page.emulateMedia({ colorScheme });
+    await openDesign(page);
+    await message(page, ROOT).getByRole("link", { name: "3 replies" }).click();
+    const pane = threadPane(page);
+    const reply = message(pane, SINGLE_REPLY);
+    const preview = card(reply, SINGLE.title);
+    const media = preview.getByRole("img", { name: SINGLE.title });
+    await expect(media).toBeVisible();
+    await expect(media).toHaveJSProperty("complete", true);
+    await reply.scrollIntoViewIfNeeded();
+    const content = await reply.locator("[data-message-content]").boundingBox();
+    const [single] = await boxes(reply, [SINGLE.title]);
+    await pane.screenshot({ path: info.outputPath("thread-single.png") });
+    await preview.hover({ position: { x: 24, y: 125 } });
+    await pane.screenshot({ path: info.outputPath("thread-single-hover.png") });
+    expect(content).not.toBeNull();
+    expect(single.width).toBeCloseTo(content?.width ?? 0);
+    expect(await preview.boundingBox()).toEqual(single);
+  });
+}
 
 test("link previews stack at narrow widths", async ({ page }, info) => {
   await page.setViewportSize({ width: 820, height: 900 });
