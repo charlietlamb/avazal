@@ -146,9 +146,9 @@ test("a new Google identity without a plan retries Slack consent and returns to 
   await page.goto(`/w/chat?workspace=${workspace}&tab=all`);
   await expectHydrated(chatSidebar(page));
   await expect(
-    page.locator("[data-design=workspace-menu-trigger]")
+    page.getByRole("heading", { name: "You're all caught up" })
   ).toBeVisible();
-  await expect(page.locator("[data-design=sync-card]")).toHaveCount(0);
+  await expect(page.locator("[data-design=sidebar-full-sync]")).toHaveCount(0);
   await shot(page, "slack-live-no-history");
 
   await page.goto("/w/settings/slack-import");
