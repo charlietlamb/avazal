@@ -10,7 +10,15 @@ import {
 } from "@avazal/google-sync/services/sync-runner";
 import type { MailAccountId } from "@avazal/schema/mail/events";
 import type { RateLimited, Transient } from "@avazal/schema/providers/errors";
-import { Clock, Context, DateTime, Duration, Effect, Layer } from "effect";
+import {
+  Clock,
+  Context,
+  DateTime,
+  Duration,
+  Effect,
+  Layer,
+  Option,
+} from "effect";
 import {
   type CalendarError,
   CalendarProvider,
@@ -21,6 +29,7 @@ import {
   type StoredCalendar,
 } from "../repositories/calendars";
 import { hashChannelToken } from "./calendar-channels";
+import { CalendarConfig } from "./calendar-config";
 import { CalendarJobs } from "./calendar-jobs";
 import { makeCalendarResources } from "./calendar-resource";
 
@@ -72,6 +81,7 @@ export const CalendarSyncLive = Layer.effect(
     const runner = yield* SyncRunner;
     const calendars = yield* Calendars;
     const provider = yield* CalendarProvider;
+    const { webhookUrl } = yield* CalendarConfig;
     const resources = yield* makeCalendarResources;
     const jobs = yield* CalendarJobs;
 
@@ -207,9 +217,10 @@ export const CalendarSyncLive = Layer.effect(
           return due.length;
         }).pipe(Effect.withSpan("CalendarSync.extendWindows")),
       renewWatches: () =>
-        runner
-          .renewDue(fleet)
-          .pipe(Effect.withSpan("CalendarSync.renewWatches")),
+        (Option.isSome(webhookUrl)
+          ? runner.renewDue(fleet)
+          : Effect.succeed(0)
+        ).pipe(Effect.withSpan("CalendarSync.renewWatches")),
       sweepStale: () =>
         Effect.gen(function* () {
           const purged = yield* calendars.purgeDisconnected();

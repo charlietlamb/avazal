@@ -13,8 +13,10 @@ import { Calendars } from "../src/repositories/calendars";
 import { CalendarEvents } from "../src/repositories/events";
 import { CalendarEventsTable } from "../src/repositories/sealed-calendar";
 import { CalendarSync } from "../src/services/calendar-sync";
+import { GoogleCalendarLive } from "../src/services/google-calendar";
 import {
   CalendarHarness,
+  calendarHarness,
   connectAccount,
   enqueued,
   meetingProjections,
@@ -90,8 +92,9 @@ const test = (
     void,
     unknown,
     Layer.Layer.Success<typeof CalendarHarness>
-  >
-) => it.effect(name, () => body.pipe(Effect.provide(CalendarHarness)));
+  >,
+  harness = CalendarHarness
+) => it.effect(name, () => body.pipe(Effect.provide(harness)));
 
 describe("CalendarSync over the Google fake", () => {
   test(
@@ -299,6 +302,63 @@ describe("CalendarSync over the Google fake", () => {
         { _tag: "RenewCalendarWatch", accountId, calendarId },
       ]);
     })
+  );
+
+  test(
+    "the fleet restores a missing watch without changing the sync cursor",
+    Effect.gen(function* () {
+      const { accountId } = yield* connectAccount("cal-missing-watch");
+      const { calendarId } = yield* seed;
+      const sync = yield* CalendarSync;
+      const calendars = yield* Calendars;
+      yield* sync.backfill(accountId);
+      const before = yield* calendars
+        .find(accountId, calendarId)
+        .pipe(Effect.flatMap(Effect.fromNullable));
+      expect(before.cursor?.syncToken).toBeString();
+      expect(before.channelId).toBeString();
+      yield* calendars.setChannel(before, null, new Date(NOW));
+      enqueued.length = 0;
+
+      expect(yield* sync.renewWatches()).toBe(1);
+      expect(enqueued).toEqual([
+        { _tag: "RenewCalendarWatch", accountId, calendarId },
+      ]);
+
+      yield* sync.renewWatch(accountId, calendarId);
+      const after = yield* calendars
+        .find(accountId, calendarId)
+        .pipe(Effect.flatMap(Effect.fromNullable));
+      expect(after.channelId).toBeString();
+      expect(after.channelId).not.toBe(before.channelId);
+      expect(after.cursor).toEqual(before.cursor);
+      expect(yield* sync.renewWatches()).toBe(0);
+
+      yield* calendars.setChannel(after, null, new Date(NOW));
+      yield* calendars.clearCursor(after);
+      enqueued.length = 0;
+      expect(yield* sync.renewWatches()).toBe(0);
+      expect(enqueued).toEqual([]);
+    })
+  );
+
+  test(
+    "the fleet does not schedule watches when the webhook is disabled",
+    Effect.gen(function* () {
+      const { accountId } = yield* connectAccount("cal-no-webhook");
+      const { calendarId } = yield* seed;
+      const sync = yield* CalendarSync;
+      const calendars = yield* Calendars;
+      yield* sync.backfill(accountId);
+      const calendar = yield* calendars.find(accountId, calendarId);
+      expect(calendar?.cursor?.syncToken).toBeString();
+      expect(calendar?.channelId).toBeNull();
+      enqueued.length = 0;
+
+      expect(yield* sync.renewWatches()).toBe(0);
+      expect(enqueued).toEqual([]);
+    }),
+    calendarHarness(GoogleCalendarLive, false)
   );
 
   test(
