@@ -1,16 +1,22 @@
 import { expect } from "bun:test";
 import { Auth, type AuthInstance } from "@avazal/auth";
-import { fromStoredAccessToken } from "@avazal/auth/connections/connections";
+import {
+  Connections,
+  ConnectionsLive,
+  fromStoredAccessToken,
+} from "@avazal/auth/connections/connections";
 import { Database } from "@avazal/db/client";
 import { account, user } from "@avazal/db/schema";
 import { it } from "@avazal/testing/effect-test";
 import { symmetricEncrypt } from "better-auth/crypto";
 import { eq } from "drizzle-orm";
-import { Effect, Layer, Redacted } from "effect";
+import { Effect, Either, Fiber, Layer, Redacted } from "effect";
 import { authHarness } from "./auth-test-layer";
 
 const pendingRefresh = () => ({
   requested: Promise.withResolvers<void>(),
+  bothRequested: Promise.withResolvers<void>(),
+  requests: 0,
   release: Promise.withResolvers<void>(),
 });
 
@@ -33,10 +39,17 @@ class FakeGmail extends Effect.Service<FakeGmail>()("FakeGmail", {
             return Response.json({ error: "invalid_grant" }, { status: 400 });
           }
           const current = pending;
-          current?.requested.resolve();
+          const attempt = (current?.requests ?? 0) + 1;
+          if (current) {
+            current.requests += 1;
+            current.requested.resolve();
+            if (current.requests === 2) {
+              current.bothRequested.resolve();
+            }
+          }
           await current?.release.promise;
           return Response.json({
-            access_token: "fake-refreshed",
+            access_token: `fake-refreshed-${attempt}`,
             expires_in: 3600,
             refresh_token: "fake-rotated",
             token_type: "Bearer",
@@ -157,6 +170,66 @@ const refuseInvalidatedRefresh = (
   });
 
 it.live(harness, 60_000)("Gmail refresh write fence", (it) => {
+  it.effect(
+    "concurrent lookups use the token saved by the winning refresh",
+    () =>
+      Effect.gen(function* () {
+        const { connection } = yield* seedAccount;
+        const fake = yield* FakeGmail;
+        const connections = yield* Connections.pipe(
+          Effect.provide(ConnectionsLive)
+        );
+        const pending = fake.holdRefresh();
+        const outcomes = yield* Effect.fork(
+          Effect.all(
+            [
+              Effect.either(connections.accessToken(connection)),
+              Effect.either(connections.refreshAccessToken(connection)),
+            ],
+            { concurrency: 2 }
+          )
+        );
+        yield* Effect.promise(() => pending.bothRequested.promise);
+        pending.release.resolve();
+        const [cached, forced] = yield* Fiber.join(outcomes);
+        const winner = yield* connections.accessToken(connection);
+        expect(["fake-refreshed-1", "fake-refreshed-2"]).toContain(
+          Redacted.value(winner)
+        );
+        expect(cached).toEqual(Either.right(winner));
+        expect(forced).toEqual(Either.right(winner));
+        expect(pending.requests).toBe(2);
+      })
+  );
+
+  it.effect("does not recover across a regrant during refresh", () =>
+    refuseInvalidatedRefresh(
+      (auth, connection) =>
+        Effect.runPromise(
+          Effect.flatMap(Connections, (connections) =>
+            connections.refreshAccessToken(connection)
+          ).pipe(
+            Effect.provide(ConnectionsLive),
+            Effect.provideService(Auth, auth)
+          )
+        ),
+      async ({ db, key, row }) => {
+        const accessToken = await symmetricEncrypt({
+          key,
+          data: "relinked-access",
+        });
+        return db
+          .update(account)
+          .set({
+            accessToken,
+            accessTokenExpiresAt: new Date("2099-01-01"),
+          })
+          .where(row)
+          .returning();
+      }
+    )
+  );
+
   it.effect(
     "reads a pinned access token only from the selected credential version",
     () =>

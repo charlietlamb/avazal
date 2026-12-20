@@ -12,13 +12,16 @@ const TOKEN_PATHS = new Set([
   "/account-info",
 ]);
 
+const privateCredentialField = {
+  type: "string",
+  required: false,
+  input: false,
+  returned: false,
+} as const;
+
 export const gmailCredentialFields = {
-  gmailCredentialVersion: {
-    type: "string",
-    required: false,
-    input: false,
-    returned: false,
-  },
+  gmailCredentialVersion: privateCredentialField,
+  gmailGrantGeneration: privateCredentialField,
 } as const;
 
 interface Snapshot {
