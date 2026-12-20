@@ -474,7 +474,13 @@ export const CalendarsLive = Layer.effect(
           "Calendars.watchesDueBefore",
           and(
             eq(calendarCalendar.selected, true),
-            lt(calendarCalendar.watchExpiresAt, before)
+            or(
+              lt(calendarCalendar.watchExpiresAt, before),
+              and(
+                isNull(calendarCalendar.watchExpiresAt),
+                isNotNull(calendarCalendar.syncToken)
+              )
+            )
           )
         ),
       windowsEndingBefore: (before) =>

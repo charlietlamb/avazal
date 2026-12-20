@@ -22,14 +22,17 @@ const CryptoOnLiveClock = Layer.scopedContext(
   Effect.withClock(Layer.build(WorkspaceCryptoMemoryKmsLive), Clock.make())
 );
 
-const CalendarConfigFromFake = Layer.effect(
-  CalendarConfig,
-  Effect.map(GmailFake, (fake) => ({
-    apiUrl: fake.baseUrl,
-    requestTimeout: Duration.seconds(30),
-    webhookUrl: Option.some(`${fake.baseUrl}/__test/calendar-webhook`),
-  }))
-);
+const calendarConfigFromFake = (webhookEnabled: boolean) =>
+  Layer.effect(
+    CalendarConfig,
+    Effect.map(GmailFake, (fake) => ({
+      apiUrl: fake.baseUrl,
+      requestTimeout: Duration.seconds(30),
+      webhookUrl: webhookEnabled
+        ? Option.some(`${fake.baseUrl}/__test/calendar-webhook`)
+        : Option.none(),
+    }))
+  );
 
 export const enqueued: CalendarJob[] = [];
 
@@ -59,7 +62,10 @@ const CalendarContactsRecorded = Layer.succeed(
   })
 );
 
-export const calendarHarness = (provider: typeof GoogleCalendarLive) =>
+export const calendarHarness = (
+  provider: typeof GoogleCalendarLive,
+  webhookEnabled = true
+) =>
   CalendarSyncLive.pipe(
     Layer.provideMerge(
       Layer.mergeAll(
@@ -70,7 +76,9 @@ export const calendarHarness = (provider: typeof GoogleCalendarLive) =>
         CalendarContactsRecorded
       )
     ),
-    Layer.provideMerge(Layer.mergeAll(MailTokensLive, CalendarConfigFromFake)),
+    Layer.provideMerge(
+      Layer.mergeAll(MailTokensLive, calendarConfigFromFake(webhookEnabled))
+    ),
     Layer.provideMerge(
       Layer.mergeAll(connections.layer, MailAccountsLive, FetchHttpClient.layer)
     ),
