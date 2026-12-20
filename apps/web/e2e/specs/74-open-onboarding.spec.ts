@@ -149,9 +149,18 @@ test("a new Google identity without a plan retries Slack consent and returns to 
     page.getByRole("heading", { name: "You're all caught up" })
   ).toBeVisible();
   await expect(page.locator("[data-design=sidebar-full-sync]")).toHaveCount(0);
+  const chooseHistory = chatSidebar(page).getByRole("link", {
+    name: "Choose Slack history channels",
+  });
+  await expect(chooseHistory).toBeVisible();
   await shot(page, "slack-live-no-history");
 
-  await page.goto("/w/settings/slack-import");
+  await chooseHistory.click();
+  await expect(page).toHaveURL(
+    (url) =>
+      url.pathname === "/w/settings/slack-import" &&
+      url.searchParams.get("workspace") === workspace
+  );
   const importGeneral = page.getByRole("switch", { name: "Import #general" });
   await expect(importGeneral).toBeEnabled({ timeout: READY_MS });
   const savedImport = page.waitForResponse(

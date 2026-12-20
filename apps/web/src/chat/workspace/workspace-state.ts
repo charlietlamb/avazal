@@ -34,6 +34,7 @@ export const workspaceState = (
 
 export const slackHistoryUnavailable = (connection: WorkspaceConnection) =>
   connection.workspace.provider === "slack" &&
+  workspaceState(connection) === "live" &&
   (connection.sync?.conversations ?? 0) === 0;
 
 export const isSyncing = (connection: WorkspaceConnection) => {

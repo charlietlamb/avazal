@@ -90,10 +90,10 @@ export function SyncCard({
         {chosen === null ? (
           <div className="flex flex-col gap-1.5">
             <span className="text-ink-muted text-xs leading-4">
-              Message history to import
+              How far back to import
             </span>
             <Tabs
-              aria-label="Message history to import"
+              aria-label="How far back to import"
               className="w-full [&>*]:flex-1 [&>*]:whitespace-nowrap"
               size="md"
               variant="segmented"

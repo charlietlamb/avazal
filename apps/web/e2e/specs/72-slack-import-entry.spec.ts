@@ -8,11 +8,15 @@ import { stackQuery } from "../support";
 
 const WORKSPACES = "/v1/chat/workspaces";
 const FIRST = ChatWorkspaceId.make("chws_first_slack");
+const SANDBOX = ChatWorkspaceId.make("chws_sandbox_fixture");
+const SANDBOX_NAME = "Sandbox fixture";
 const FIRST_NAME = "First Slack";
 const TARGET_NAME = "Studio Slack";
 const SETTINGS = "/w/settings/slack-import";
 const CHOOSE = "Choose Slack history channels";
 const MANAGE = "Manage Slack history channels";
+const NO_HISTORY = "No Slack history is set to import.";
+const ASK_ADMIN = "Ask an Avazal owner or admin to choose channels to import.";
 const SHOTS = process.env.SLACK_IMPORT_SHOTS;
 
 test.use({ storageState: CHAT_STATE });
@@ -40,7 +44,8 @@ const path = (workspace: ChatWorkspaceId) =>
 
 const workspaceFixture = async (
   page: Page,
-  progress: () => WorkspaceConnection["sync"]
+  progress: () => WorkspaceConnection["sync"],
+  status: () => WorkspaceConnection["workspace"]["status"] = () => "live"
 ) => {
   const response = await page.request.get(WORKSPACES);
   expect(response.ok()).toBe(true);
@@ -58,6 +63,16 @@ const workspaceFixture = async (
     route.fulfill({
       json: [
         {
+          ...seed,
+          workspace: { ...seed.workspace, id: SANDBOX, name: SANDBOX_NAME },
+          account: {
+            ...seed.account,
+            id: ChatAccountId.make("chac_sandbox_fixture"),
+            workspaceId: SANDBOX,
+          },
+          sync: null,
+        },
+        {
           workspace: { ...workspace, id: FIRST, name: FIRST_NAME },
           account: {
             ...seed.account,
@@ -66,7 +81,11 @@ const workspaceFixture = async (
           },
           sync: null,
         },
-        { workspace, account: seed.account, sync: progress() },
+        {
+          workspace: { ...workspace, status: status() },
+          account: seed.account,
+          sync: progress(),
+        },
       ] satisfies WorkspaceConnection[],
     })
   );
@@ -134,6 +153,11 @@ test("an owner can choose history for the current Slack workspace, not the first
   ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Channels" })).toBeVisible();
   await themedShots(page, SHOTS, "owner-workspace-settings");
+  const picker = page.getByRole("combobox", { name: "Slack workspace" });
+  await picker.click();
+  await expect(page.getByRole("option", { name: FIRST_NAME })).toBeVisible();
+  await expect(page.getByRole("option", { name: SANDBOX_NAME })).toHaveCount(0);
+  await picker.press("Escape");
   await page.reload();
   await expect(
     page
@@ -158,9 +182,12 @@ test("an admin can reach history settings while syncing and still choose channel
     await themedShots(page, SHOTS, "admin-syncing");
     progress = null;
     await expect(sync).toHaveCount(0);
-    await expect(page.getByRole("link", { name: CHOOSE })).toHaveAttribute(
-      "href",
-      path(workspace)
+    const choose = page.getByRole("link", { name: CHOOSE });
+    await expect(choose).toHaveAttribute("href", path(workspace));
+    await choose.click();
+    await expect(page.getByRole("heading", { name: "Channels" })).toBeVisible();
+    await expect(page).toHaveURL(
+      (url) => url.pathname + url.search === path(workspace)
     );
   });
 });
@@ -168,15 +195,22 @@ test("an admin can reach history settings while syncing and still choose channel
 test("a member knows who can enable history, retains live chat and cannot manage imports", async ({
   page,
 }) => {
-  const workspace = await workspaceFixture(page, () => null);
+  let status: WorkspaceConnection["workspace"]["status"] = "connecting";
+  const workspace = await workspaceFixture(
+    page,
+    () => null,
+    () => status
+  );
   await withRole(page, "member", async () => {
+    await openChat(page, `/w/chat?workspace=${workspace}&tab=all`);
+    await expect(page.getByText(`Syncing ${TARGET_NAME}`)).toBeVisible();
+    await expect(page.getByText(NO_HISTORY, { exact: false })).toHaveCount(0);
+    status = "live";
+    const guidance = page.getByText(ASK_ADMIN, { exact: false });
+    await expect(guidance).toBeVisible();
+    await themedShots(page, SHOTS, "member-notifications");
     await openGeneral(page, workspace);
-    await expect(
-      page.getByText(
-        "Ask an Avazal owner or admin to choose channels to import.",
-        { exact: false }
-      )
-    ).toBeVisible();
+    await expect(guidance).toBeVisible();
     await expect(page.getByRole("link", { name: CHOOSE })).toHaveCount(0);
     await composer(page, "Message #general").fill("A live chat draft");
     await themedShots(page, SHOTS, "member-live-chat");

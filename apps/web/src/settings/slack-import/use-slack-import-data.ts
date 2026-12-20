@@ -19,7 +19,9 @@ export function useSlackImportData(requestedWorkspace?: ChatWorkspaceId) {
   const queryClient = useQueryClient();
   const organization = useQuery(organizationSettingsQuery);
   const workspaces = useQuery(workspacesQuery);
-  const slack = workspaces.data ?? [];
+  const slack = (workspaces.data ?? []).filter(
+    ({ workspace }) => workspace.provider === "slack"
+  );
   const connection =
     requestedWorkspace === undefined
       ? slack[0]

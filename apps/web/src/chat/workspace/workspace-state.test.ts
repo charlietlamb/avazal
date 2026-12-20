@@ -90,6 +90,9 @@ describe("workspace state", () => {
     expect(workspaceState(live)).toBe("live");
     expect(slackHistoryUnavailable(live)).toBe(true);
     expect(
+      slackHistoryUnavailable(connection("new", { status: "connecting" }))
+    ).toBe(false);
+    expect(
       slackHistoryUnavailable(
         connection("queued", {
           sync: { conversations: 1, backfilled: 0, complete: 0 },
