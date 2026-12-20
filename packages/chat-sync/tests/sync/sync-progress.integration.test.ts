@@ -1,13 +1,15 @@
 import { expect } from "bun:test";
+import { ChatReads, ChatReadsLive } from "@avazal/chat/repositories/chat-reads";
 import { Database } from "@avazal/db/client";
 import { chatConversation } from "@avazal/db/schema";
 import { SlackFake } from "@avazal/fakes/slack/slack-fake";
 import { DEFAULT_WORKSPACE } from "@avazal/fakes/slack/workspace/default-workspace";
-import { toWorkspaceId } from "@avazal/schema/chat/ids";
+import { toConversationId, toWorkspaceId } from "@avazal/schema/chat/ids";
 import { it } from "@avazal/testing/effect-test";
 import { and, eq, isNull } from "drizzle-orm";
 import { Effect } from "effect";
 import { ChatSync } from "../../src/services/chat-sync";
+import { ChatImportSettings } from "../../src/services/imports/import-settings";
 import { connect, drainJobs, harness, takeJobs } from "../harness";
 
 const { alice, bob } = DEFAULT_WORKSPACE;
@@ -45,6 +47,83 @@ const forgetBackfill = (organizationId: string) =>
   );
 
 it.live(harness(true), 60_000)("sync progress", (it) => {
+  it.effect("workspace progress only counts eligible Slack history", () =>
+    Effect.gen(function* () {
+      const session = yield* connect("progress_selected", bob);
+      const reads = yield* ChatReads;
+      const imports = yield* ChatImportSettings;
+      const connection = Effect.map(reads.workspaces(session), (rows) =>
+        rows.find((row) => row.account.id === session.accountId)
+      );
+      const linked = yield* connection;
+      if (linked === undefined || session.accountId === undefined) {
+        throw new Error("Expected a Slack connection");
+      }
+      const { id: workspaceId } = linked.workspace;
+      expect(linked.workspace.status).toBe("connecting");
+      expect(linked.sync).toBeNull();
+      yield* imports.setMode(workspaceId, "selected");
+      yield* drainJobs();
+      expect(yield* connection).toMatchObject({
+        workspace: { status: "live" },
+        sync: null,
+      });
+
+      const db = yield* Database;
+      const [general] = yield* Effect.promise(() =>
+        db
+          .select({ id: chatConversation.id })
+          .from(chatConversation)
+          .where(
+            and(
+              eq(chatConversation.workspaceId, workspaceId),
+              eq(chatConversation.externalId, DEFAULT_WORKSPACE.general)
+            )
+          )
+      );
+      yield* imports.setChannel(
+        workspaceId,
+        toConversationId(general?.id ?? ""),
+        true,
+        session.accountId
+      );
+      expect((yield* connection)?.sync).toEqual({
+        conversations: 1,
+        backfilled: 0,
+        complete: 0,
+      });
+      yield* drainJobs();
+      expect((yield* connection)?.sync).toEqual({
+        conversations: 1,
+        backfilled: 1,
+        complete: 1,
+      });
+      const reached = Effect.map(
+        conversations(session.organizationId),
+        (rows) =>
+          rows
+            .filter((row) => row.progressAt !== null)
+            .map((row) => row.externalId)
+      );
+      expect(yield* reached).toEqual([DEFAULT_WORKSPACE.general]);
+
+      yield* imports.setMode(workspaceId, "all");
+      const all = (yield* connection)?.sync;
+      if (all == null) {
+        throw new Error("Expected Slack history progress");
+      }
+      expect(all.conversations).toBeGreaterThan(1);
+      expect(all).toMatchObject({ backfilled: 1, complete: 1 });
+      yield* drainJobs();
+      expect((yield* connection)?.sync).toEqual({
+        conversations: all.conversations,
+        backfilled: all.conversations,
+        complete: all.conversations,
+      });
+      expect(yield* reached).not.toContain(DEFAULT_WORKSPACE.secret);
+    }).pipe(Effect.provide(ChatReadsLive))
+  );
+
   it.effect("an empty conversation finishes its recent-history load", () =>
     Effect.gen(function* () {
       const fake = yield* SlackFake;
