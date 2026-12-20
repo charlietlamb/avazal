@@ -11,7 +11,10 @@ export function UnfurlList({
   return (
     <div className="@container w-240 max-w-full">
       <div
-        className={cn("grid gap-2", several && "@min-[36rem]:grid-cols-2")}
+        className={cn(
+          "grid grid-cols-1 gap-2",
+          several && "@min-[36rem]:grid-cols-2"
+        )}
         data-unfurls={several ? "" : undefined}
       >
         {unfurls.map(({ key, unfurl }) => (
