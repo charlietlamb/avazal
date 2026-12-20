@@ -8,7 +8,7 @@ import {
   Redacted,
   Schema,
 } from "effect";
-import { Auth, type AuthInstance } from "../auth";
+import { Auth, type AuthInstance, GMAIL_PROVIDER_ID } from "../auth";
 
 class ConnectionNotFound extends Schema.TaggedError<ConnectionNotFound>()(
   "ConnectionNotFound",
@@ -109,6 +109,9 @@ type AuthContext = Awaited<AuthInstance["$context"]>;
 interface StoredTokens {
   readonly accessToken: string | null;
   readonly accessTokenExpiresAt: Date | string | null;
+  readonly gmailCredentialVersion: string | null;
+  readonly gmailGrantGeneration: string | null;
+  readonly id: string;
   readonly refreshToken: string | null;
 }
 
@@ -137,6 +140,27 @@ const findTokens = <Field extends keyof StoredTokens>(
 const isFresh = (expiresAt: Date | string | null, now: number) =>
   !expiresAt || new Date(expiresAt).getTime() - now >= EXPIRY_MARGIN_MS;
 
+const accessFields = ["accessToken", "accessTokenExpiresAt"] as const;
+const versionFields = [
+  "id",
+  "gmailCredentialVersion",
+  "gmailGrantGeneration",
+] as const;
+
+const decryptFreshAccessToken = async (
+  context: AuthContext,
+  stored: Pick<StoredTokens, (typeof accessFields)[number]> | null,
+  now: number
+) =>
+  stored?.accessToken && isFresh(stored.accessTokenExpiresAt, now)
+    ? Redacted.make(
+        await symmetricDecrypt({
+          key: context.secretConfig,
+          data: stored.accessToken,
+        })
+      )
+    : undefined;
+
 const storedAccessToken = (auth: Pick<AuthInstance, "$context">) =>
   Effect.fn("Connections.storedAccessToken")(function* (
     ref: ConnectionRef,
@@ -145,20 +169,8 @@ const storedAccessToken = (auth: Pick<AuthInstance, "$context">) =>
     const now = yield* Clock.currentTimeMillis;
     return yield* Effect.tryPromise(async () => {
       const context = await auth.$context;
-      const stored = await findTokens(
-        context,
-        ref,
-        ["accessToken", "accessTokenExpiresAt"],
-        pin
-      );
-      return stored?.accessToken && isFresh(stored.accessTokenExpiresAt, now)
-        ? Redacted.make(
-            await symmetricDecrypt({
-              key: context.secretConfig,
-              data: stored.accessToken,
-            })
-          )
-        : undefined;
+      const stored = await findTokens(context, ref, accessFields, pin);
+      return decryptFreshAccessToken(context, stored, now);
     });
   });
 
@@ -205,6 +217,52 @@ export const fromStoredRefreshToken =
       return Redacted.make(plain);
     });
 
+const recoverConcurrentRefresh =
+  (auth: AuthInstance, request: TokenRequest): TokenRequest =>
+  (ref) => {
+    if (ref.providerId !== GMAIL_PROVIDER_ID) {
+      return request(ref);
+    }
+    return Effect.gen(function* () {
+      const before = yield* Effect.option(
+        Effect.tryPromise(async () =>
+          findTokens(await auth.$context, ref, versionFields)
+        )
+      ).pipe(Effect.map(Option.getOrNull));
+      return yield* request(ref).pipe(
+        Effect.catchTag("TokenUnavailable", (error) =>
+          Effect.gen(function* () {
+            if (
+              !before?.gmailGrantGeneration ||
+              (error.reason !== "FAILED_TO_GET_ACCESS_TOKEN" &&
+                error.reason !== "FAILED_TO_REFRESH_ACCESS_TOKEN")
+            ) {
+              return yield* error;
+            }
+            const now = yield* Clock.currentTimeMillis;
+            const recovered = yield* Effect.option(
+              Effect.tryPromise(async () => {
+                const context = await auth.$context;
+                const current = await findTokens(context, ref, [
+                  ...versionFields,
+                  ...accessFields,
+                ]);
+                return current?.id === before.id &&
+                  current.gmailGrantGeneration ===
+                    before.gmailGrantGeneration &&
+                  current.gmailCredentialVersion !==
+                    before.gmailCredentialVersion
+                  ? decryptFreshAccessToken(context, current, now)
+                  : undefined;
+              })
+            ).pipe(Effect.map(Option.getOrUndefined));
+            return recovered ?? (yield* error);
+          })
+        )
+      );
+    });
+  };
+
 export const ConnectionsLive = Layer.effect(
   Connections,
   Effect.map(Auth, (auth) =>
@@ -213,12 +271,18 @@ export const ConnectionsLive = Layer.effect(
         "accessToken",
         fromStoredAccessToken(
           auth,
-          fromAuthApi((ref) => auth.api.getAccessToken({ body: ref }))
+          recoverConcurrentRefresh(
+            auth,
+            fromAuthApi((ref) => auth.api.getAccessToken({ body: ref }))
+          )
         )
       ),
       refreshAccessToken: traced(
         "refreshAccessToken",
-        fromAuthApi((ref) => auth.api.refreshToken({ body: ref }))
+        recoverConcurrentRefresh(
+          auth,
+          fromAuthApi((ref) => auth.api.refreshToken({ body: ref }))
+        )
       ),
       refreshToken: traced("refreshToken", fromStoredRefreshToken(auth)),
     })
