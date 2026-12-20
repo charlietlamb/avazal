@@ -1,5 +1,10 @@
-import { chatConversation, chatMembership } from "@avazal/db/schema";
+import {
+  chatAccount,
+  chatConversation,
+  chatMembership,
+} from "@avazal/db/schema";
 import { and, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { importable } from "./db/importable";
 import type { Db } from "./db/tx";
 
 export const syncProgress = async (db: Db, accountIds: readonly string[]) => {
@@ -18,6 +23,7 @@ export const syncProgress = async (db: Db, accountIds: readonly string[]) => {
       )})::int`,
     })
     .from(chatMembership)
+    .innerJoin(chatAccount, eq(chatAccount.id, chatMembership.accountId))
     .innerJoin(
       chatConversation,
       eq(chatConversation.id, chatMembership.conversationId)
@@ -25,7 +31,9 @@ export const syncProgress = async (db: Db, accountIds: readonly string[]) => {
     .where(
       and(
         inArray(chatMembership.accountId, [...accountIds]),
-        isNull(chatMembership.leftAt)
+        isNull(chatMembership.leftAt),
+        eq(chatAccount.status, "active"),
+        importable
       )
     )
     .groupBy(chatMembership.accountId);

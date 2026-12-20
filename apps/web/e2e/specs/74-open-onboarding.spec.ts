@@ -1,3 +1,4 @@
+import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
 import { LINK_TICKET_PATH } from "@avazal/schema/desktop/bridge";
 import { expect, type Page, test } from "@playwright/test";
 import { chatSidebar } from "../chat";
@@ -122,6 +123,34 @@ test("a new Google identity without a plan retries Slack consent and returns to 
   await expect(chatSidebar(page)).toBeVisible();
 
   const workspace = await slackWorkspaceId(page);
+  await expect
+    .poll(
+      async () => {
+        const response = await page.request.get(WORKSPACES);
+        if (!response.ok()) {
+          return null;
+        }
+        const connections: readonly WorkspaceConnection[] =
+          await response.json();
+        return connections.find(
+          ({ workspace: entry }) => entry.id === workspace
+        );
+      },
+      { timeout: READY_MS }
+    )
+    .toMatchObject({
+      workspace: { status: "live" },
+      account: { status: "active" },
+      sync: null,
+    });
+  await page.goto(`/w/chat?workspace=${workspace}&tab=all`);
+  await expectHydrated(chatSidebar(page));
+  await expect(
+    page.locator("[data-design=workspace-menu-trigger]")
+  ).toBeVisible();
+  await expect(page.locator("[data-design=sync-card]")).toHaveCount(0);
+  await shot(page, "slack-live-no-history");
+
   await page.goto("/w/settings/slack-import");
   const importGeneral = page.getByRole("switch", { name: "Import #general" });
   await expect(importGeneral).toBeEnabled({ timeout: READY_MS });
