@@ -10,7 +10,7 @@ const MARK: Readonly<
   devin: { initial: "D", logo: "/agents/devin.png" },
   claude: { initial: "C", logo: "/agents/claude.png" },
   codex: { initial: "C", logo: "/agents/codex.png" },
-  hoplite: { initial: "H" },
+  hoplite: { initial: "H", logo: "/agents/hoplite.png" },
   fake: { initial: "S" },
 };
 
@@ -37,7 +37,7 @@ export function AgentMark({
     <span
       aria-hidden="true"
       className={cn(
-        "relative flex shrink-0 select-none items-center justify-center overflow-hidden ring-1 ring-border-subtle",
+        "relative flex shrink-0 select-none items-center justify-center overflow-hidden after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-border-subtle after:ring-inset",
         AVATAR_TONE.cobalt,
         BOX[size],
         className
