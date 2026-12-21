@@ -2,7 +2,13 @@ import type { SidebarPage } from "@avazal/schema/chat/api/read";
 import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
 import { ChatAccountId, ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { expect, type Page, test } from "@playwright/test";
-import { CHAT_STATE, composer, openChat, prepareChat } from "../chat";
+import {
+  CHAT_STATE,
+  chatSidebar,
+  composer,
+  openChat,
+  prepareChat,
+} from "../chat";
 import { addTeammate, ownerSession, themedShots } from "../share";
 import { stackQuery } from "../support";
 
@@ -225,4 +231,57 @@ test("a member knows who can enable history, retains live chat and cannot manage
       page.getByRole("combobox", { name: "Import history from" })
     ).toHaveCount(0);
   });
+});
+
+const desktopSignedOutOfSlack = (page: Page, workspace: ChatWorkspaceId) =>
+  page.addInitScript((id) => {
+    const listeners = new Set<(statuses: unknown) => void>();
+    const signIns: unknown[] = [];
+    Object.defineProperty(window, "avazalDesktop", {
+      value: {
+        invoke: (channel: string, input: unknown) => {
+          if (channel === "signInSlack") {
+            signIns.push(input);
+          }
+          if (channel === "requestSlackImport") {
+            for (const listener of listeners) {
+              listener([{ workspaceId: id, status: "signed_out" }]);
+            }
+          }
+          return Promise.resolve();
+        },
+        on: (channel: string, listener: (statuses: unknown) => void) => {
+          if (channel === "slackImport") {
+            listeners.add(listener);
+          }
+          return () => listeners.delete(listener);
+        },
+      },
+    });
+    Object.assign(window, { e2eSlackSignIns: signIns });
+  }, workspace);
+
+test("a desktop signed out of Slack can turn on Full sync from Notifications", async ({
+  page,
+}) => {
+  const workspace = await workspaceFixture(page, () => null);
+  await desktopSignedOutOfSlack(page, workspace);
+  await openChat(page, `/w/chat?workspace=${workspace}`);
+  await expect(
+    chatSidebar(page).getByRole("heading", { name: "Notifications" })
+  ).toBeVisible();
+  const fullSync = page.locator("[data-design=sidebar-full-sync]");
+  await expect(fullSync).toHaveCount(1);
+  await themedShots(page, SHOTS, "notifications-signed-out");
+
+  await fullSync.getByRole("button", { name: "Turn on Full sync" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (window as unknown as { e2eSlackSignIns: unknown[] }).e2eSlackSignIns
+            .length
+      )
+    )
+    .toBe(1);
 });
