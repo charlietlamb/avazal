@@ -74,6 +74,14 @@ export const SlackSignInRequest = Schema.Struct({
 });
 export type SlackSignInRequest = typeof SlackSignInRequest.Type;
 
+export const SlackSignInOutcome = Schema.Literal(
+  "signed_in",
+  "cancelled",
+  "timed_out",
+  "failed"
+);
+export type SlackSignInOutcome = typeof SlackSignInOutcome.Type;
+
 export const SlackWorkspaceRef = Schema.Struct({
   workspaceId: ChatWorkspaceWireId,
   teamId: Schema.String,
@@ -123,7 +131,6 @@ export const DesktopInvoke = {
   cancelRead: Schema.String,
   openSlack: Schema.String,
   prepareSlackSignIn: Schema.NullOr(Schema.String),
-  signInSlack: SlackSignInRequest,
   turnOffSlackFullSync: SlackWorkspaceRef,
   refreshSlackImport: Schema.Null,
   importSlackHistory: SlackHistoryRequest,
@@ -156,6 +163,7 @@ export type DesktopRead = {
 export const DesktopCall = {
   slackRequest: { input: SlackRequest, output: Schema.Unknown },
   localMcp: { input: LocalMcpChange, output: LocalMcpStatus },
+  signInSlack: { input: SlackSignInRequest, output: SlackSignInOutcome },
 } as const;
 export type DesktopCallInput = {
   readonly [K in keyof typeof DesktopCall]: (typeof DesktopCall)[K]["input"]["Type"];

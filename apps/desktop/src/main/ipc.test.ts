@@ -27,7 +27,6 @@ const registered = new Map([
     cancelRead: record,
     openSlack: record,
     prepareSlackSignIn: record,
-    signInSlack: record,
     turnOffSlackFullSync: record,
     refreshSlackImport: record,
     importSlackHistory: record,
@@ -52,6 +51,10 @@ const registered = new Map([
     localMcp: (input) => {
       record(input);
       return Promise.resolve(callOutput);
+    },
+    signInSlack: (input) => {
+      record(input);
+      return Promise.resolve("signed_in");
     },
   }),
   ...readListeners({

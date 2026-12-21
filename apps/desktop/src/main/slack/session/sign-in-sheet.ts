@@ -1,4 +1,7 @@
-import type { SlackSignInRequest } from "@avazal/schema/desktop/desktop";
+import type {
+  SlackSignInOutcome,
+  SlackSignInRequest,
+} from "@avazal/schema/desktop/desktop";
 import type { BrowserWindow } from "electron";
 import {
   delay,
@@ -41,7 +44,7 @@ interface Sheet {
 }
 
 export interface OpenSheet {
-  readonly done: Promise<boolean>;
+  readonly done: Promise<SlackSignInOutcome>;
   readonly window: BrowserWindow;
 }
 
@@ -130,26 +133,28 @@ export const makeSignInSheets = (
         window.show();
       }
     });
-    const done = new Promise<boolean>((resolve) => {
+    const minted = async (): Promise<SlackSignInOutcome> =>
+      (await arrived().catch(signInFailed)) ? "signed_in" : "failed";
+    const done = new Promise<SlackSignInOutcome>((resolve) => {
       let settled = false;
-      const finish = async (signedIn: boolean) => {
+      const finish = async (ended: Exclude<SlackSignInOutcome, "failed">) => {
         if (settled) {
           return;
         }
         settled = true;
         clearTimeout(timer);
         destroyWindow(window);
-        resolve(signedIn ? await arrived().catch(signInFailed) : false);
+        resolve(ended === "signed_in" ? await minted() : ended);
       };
-      const timer = setTimeout(() => finish(false), SIGN_IN_TIMEOUT_MS);
+      const timer = setTimeout(() => finish("timed_out"), SIGN_IN_TIMEOUT_MS);
       const arrive = (_event: Electron.Event, url: string) => {
         if (signedInPage(url)) {
-          finish(true);
+          finish("signed_in");
         }
       };
       window.webContents.on("will-navigate", arrive);
       window.webContents.on("will-redirect", arrive);
-      window.on("closed", () => finish(false));
+      window.on("closed", () => finish("cancelled"));
       window.webContents.on("dom-ready", () => fillEmail(window, email));
       fillEmail(window, email);
     });
