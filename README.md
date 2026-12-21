@@ -1,10 +1,12 @@
 # Avazal
 
-Avazal is a workspace for Slack conversations and the work that comes out of them. Ledger helps you search what happened and find the evidence behind it.
+Avazal is a self-hostable Slack client for macOS and the web. Read conversations across workspaces, turn messages into tasks, and use Ledger to trace decisions back to the original discussion.
 
-## Use Avazal
+[Open in browser](https://www.avazal.com/w/chat) · [Download for Apple Silicon](https://downloads.avazal.com/mac/Avazal-arm64.dmg) · [Download for Intel Macs](https://downloads.avazal.com/mac/Avazal-x64.dmg) · [Explore Ledger with sample data](https://demo.avazal.com/)
 
-[Sign in to hosted Avazal](https://www.avazal.com/w/chat) or [request hosted access](https://www.avazal.com/).
+![Avazal workspace demo showing a design discussion, an image and a thread in a Slack channel](.github/images/workspace.webp)
+
+Sign in with Google and connect Slack to start chatting. Gmail access is optional. To import older messages, an Avazal owner or admin can choose channels in [Slack import settings](https://www.avazal.com/w/settings/slack-import).
 
 ## Self-host
 
@@ -23,5 +25,7 @@ docker compose --env-file .env.self-host -f infra/self-host/compose.yml up --bui
 Compose runs the database migrations before starting Avazal. Open [http://127.0.0.1:3005/w/chat](http://127.0.0.1:3005/w/chat) for a loopback preview, or your configured HTTPS web address on a server. Use **Continue with Google**, then follow the guide to connect Slack.
 
 ## Connect an MCP client
+
+Use Workspace to work with messages, tasks and documents, or Ledger to search the activity log for supporting evidence.
 
 Read the [hosted MCP guide](https://docs.avazal.com/connect-mcp) ([source](apps/docs/connect-mcp.mdx)). On a self-hosted instance, use `/workspace/mcp` for Workspace or `/mcp` for Ledger on your own API host. Access is limited by the signed-in user's permissions and the scopes they grant.
