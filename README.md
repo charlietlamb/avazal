@@ -1,5 +1,7 @@
 # Avazal
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-charlietlamb-avazal-bafa3dde/badge.svg)](https://www.tensorblock.co/mcp/servers/github-charlietlamb-avazal-bafa3dde)
+
 Avazal is a self-hostable Slack client for macOS and the web. Read conversations across workspaces, turn messages into tasks, and use Ledger to trace decisions back to the original discussion.
 
 [Open in browser](https://www.avazal.com/w/chat) · [Download for Apple Silicon](https://downloads.avazal.com/mac/Avazal-arm64.dmg) · [Download for Intel Macs](https://downloads.avazal.com/mac/Avazal-x64.dmg) · [Explore Ledger with sample data](https://demo.avazal.com/)
