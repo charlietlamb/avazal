@@ -1,9 +1,18 @@
 import type { WorkspaceConnection } from "@avazal/schema/chat/api/workspaces";
+import {
+  DesktopCall,
+  type SlackSignInOutcome,
+} from "@avazal/schema/desktop/desktop";
+import { Schema } from "effect";
 import { fetchProfile } from "@/chat/api/directory-api";
 import { authClient } from "@/lib/auth/auth-client";
 import { desktop } from "@/lib/desktop/desktop";
 
 const EMAIL_WAIT_MS = 1500;
+
+const decodeOutcome = Schema.decodeUnknownPromise(
+  DesktopCall.signInSlack.output
+);
 
 const emails = new Map<string, Promise<string | null>>();
 
@@ -55,16 +64,19 @@ const ownEmail = async (connection: WorkspaceConnection) =>
 export const signInToSlack = async (
   connection: WorkspaceConnection,
   fresh = false
-) => {
-  if (desktop === null || connection.workspace.provider !== "slack") {
-    return;
+): Promise<SlackSignInOutcome | null> => {
+  const call = desktop?.call;
+  if (call === undefined || connection.workspace.provider !== "slack") {
+    return null;
   }
-  await desktop.invoke("signInSlack", {
-    teamId: connection.workspace.externalId,
-    domain: connection.workspace.domain,
-    email: await ownEmail(connection),
-    fresh,
-  });
+  return decodeOutcome(
+    await call("signInSlack", {
+      teamId: connection.workspace.externalId,
+      domain: connection.workspace.domain,
+      email: await ownEmail(connection),
+      fresh,
+    })
+  );
 };
 
 export const turnOffFullSync = async (connection: WorkspaceConnection) => {

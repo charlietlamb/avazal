@@ -1,3 +1,4 @@
+import type { SlackSignInOutcome } from "@avazal/schema/desktop/desktop";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { RingSpinner } from "@avazal/ui/components/feedback/ring-spinner";
 import { cn } from "@avazal/ui/lib/utils";
@@ -24,18 +25,27 @@ const COPY = {
   },
 } as const;
 
+const UNFINISHED: Record<SlackSignInOutcome, string | null> = {
+  signed_in: null,
+  cancelled: null,
+  timed_out: "Slack sign-in timed out. Try again.",
+  failed: "Slack sign-in didn't finish. Try again.",
+};
+
 export function SidebarFullSync({
   reason,
   signIn,
 }: {
   readonly reason: keyof typeof COPY;
-  readonly signIn: () => Promise<void>;
+  readonly signIn: () => Promise<SlackSignInOutcome | null>;
 }) {
   const run = useMutation({
-    mutationFn: () => signIn().catch(() => undefined),
+    mutationFn: () => signIn().catch((): SlackSignInOutcome => "failed"),
     retry: false,
   });
   const copy = COPY[reason];
+  const unfinished =
+    run.isPending || run.data == null ? null : UNFINISHED[run.data];
   return (
     <section className={cn(SYNC_CARD, "gap-3")} data-design="sidebar-full-sync">
       <div className="flex flex-col gap-1">
@@ -57,6 +67,11 @@ export function SidebarFullSync({
           ))}
         </ul>
       ) : null}
+      {unfinished === null ? null : (
+        <p className="text-ink-muted text-xs leading-4.5" role="status">
+          {unfinished}
+        </p>
+      )}
       <Button
         aria-busy={run.isPending}
         className="w-full text-xs"

@@ -1,4 +1,7 @@
-import type { SlackSignInRequest } from "@avazal/schema/desktop/desktop";
+import type {
+  SlackSignInOutcome,
+  SlackSignInRequest,
+} from "@avazal/schema/desktop/desktop";
 import type { BrowserWindow, Session } from "electron";
 import { makeSignInSheets, type OpenSheet } from "./session/sign-in-sheet";
 import { openSlackSession, socketHeaders } from "./session/slack-session";
@@ -18,7 +21,7 @@ export interface SlackView {
   readonly prepareSignIn: (domain: string | null) => void;
   readonly refresh: (teamId: string) => Promise<string | null>;
   readonly session: Session;
-  readonly signIn: (request: SlackSignInRequest) => Promise<boolean>;
+  readonly signIn: (request: SlackSignInRequest) => Promise<SlackSignInOutcome>;
   readonly socketHeaders: (
     url: string
   ) => Promise<Readonly<Record<string, string>>>;
@@ -35,7 +38,7 @@ export const createSlackView = ({
   const tokens = makeSlackTokens(slack, windows);
   const sheets = makeSignInSheets(slack, parent);
   const signing = new Map<string, OpenSheet>();
-  const starting = makeInflight<boolean>();
+  const starting = makeInflight<SlackSignInOutcome>();
 
   const clear = async () => {
     tokens.clear();
@@ -87,10 +90,10 @@ export const createSlackView = ({
     }
     destroyWindow(sheet.window);
     if (!current()) {
-      return false;
+      return "cancelled";
     }
     tokens.accept(request.teamId, found);
-    return true;
+    return "signed_in";
   };
 
   const signIn = (request: SlackSignInRequest) => {

@@ -350,22 +350,23 @@ const start = async () => {
     ...callListeners({
       slackRequest: slack.request,
       localMcp: async (change) => (await localMcp).control(change),
+      signInSlack: async (request) => {
+        const outcome = await slackView
+          .signIn(request)
+          .catch((error: unknown) => {
+            console.error(`slack sign-in failed: ${String(error)}`);
+            return "failed" as const;
+          });
+        if (outcome === "signed_in") {
+          slack.turnOnFullSync(request.teamId);
+        }
+        slack.sync(true);
+        return outcome;
+      },
     }),
     ...invokeListeners({
       openSlack,
       prepareSlackSignIn: (domain) => slackView.prepareSignIn(domain),
-      signInSlack: async (request) => {
-        const signedIn = await slackView
-          .signIn(request)
-          .catch((error: unknown) => {
-            console.error(`slack sign-in failed: ${String(error)}`);
-            return false;
-          });
-        if (signedIn) {
-          slack.turnOnFullSync(request.teamId);
-        }
-        slack.sync(true);
-      },
       turnOffSlackFullSync: slack.turnOffFullSync,
       refreshSlackImport: () => slack.sync(true),
       importSlackHistory: slack.importHistory,
