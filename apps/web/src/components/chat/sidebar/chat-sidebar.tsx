@@ -130,16 +130,16 @@ export function ChatSidebar({
                 )}
               </div>
             )}
-            {connection === null || state === null ? null : (
-              <div className="shrink-0 pt-2 empty:hidden">
-                <SidebarNotice
-                  connection={connection}
-                  rows={rows ?? []}
-                  state={state}
-                />
-              </div>
-            )}
           </>
+        )}
+        {connection === null || state === null ? null : (
+          <div className="shrink-0 pt-2 empty:hidden">
+            <SidebarNotice
+              connection={connection}
+              rows={rows ?? []}
+              state={state}
+            />
+          </div>
         )}
         {history === null ? null : (
           <SlackHistoryImportNotice
