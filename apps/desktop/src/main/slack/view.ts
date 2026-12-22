@@ -97,12 +97,9 @@ export const createSlackView = ({
   };
 
   const signIn = (request: SlackSignInRequest) => {
-    const existing = signing.get(request.teamId);
-    if (existing !== undefined && !existing.window.isDestroyed()) {
-      if (existing.window.isVisible()) {
-        existing.window.focus();
-      }
-      return existing.done;
+    const window = signing.get(request.teamId)?.window;
+    if (window && !window.isDestroyed() && window.isVisible()) {
+      window.focus();
     }
     return starting.run(request.teamId, () => openSignIn(request));
   };

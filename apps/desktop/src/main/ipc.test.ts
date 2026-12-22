@@ -133,7 +133,7 @@ describe("desktop IPC", () => {
       FastCheck.asyncProperty(
         FastCheck.constantFrom(
           ...Object.keys(DesktopInvoke).map(desktopChannel),
-          desktopCallChannel("slackRequest")
+          ...Object.keys(DesktopCall).map(desktopCallChannel)
         ),
         FastCheck.anything({ withNullPrototype: true, withMap: true }),
         async (channel, input) => {

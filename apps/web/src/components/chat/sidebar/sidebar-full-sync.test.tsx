@@ -41,7 +41,7 @@ test("importing shows channels done out of the total", () => {
 const settle = () =>
   act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 
-const afterSignIn = (outcome: SlackSignInOutcome | null) =>
+const afterSignIn = (outcome: SlackSignInOutcome | Error | null) =>
   withDom(async () => {
     const container = document.createElement("div");
     const root = createRoot(container);
@@ -51,7 +51,11 @@ const afterSignIn = (outcome: SlackSignInOutcome | null) =>
           <QueryClientProvider client={new QueryClient()}>
             <SidebarFullSync
               reason="signed_out"
-              signIn={() => Promise.resolve(outcome)}
+              signIn={() =>
+                outcome instanceof Error
+                  ? Promise.reject(outcome)
+                  : Promise.resolve(outcome)
+              }
             />
           </QueryClientProvider>
         )
@@ -67,6 +71,9 @@ const afterSignIn = (outcome: SlackSignInOutcome | null) =>
 test("a Slack sign-in that times out or fails says so on the card", async () => {
   expect(await afterSignIn("timed_out")).toBe(
     "Slack sign-in timed out. Try again."
+  );
+  expect(await afterSignIn(new Error("Desktop call rejected"))).toBe(
+    "Slack sign-in didn't finish. Try again."
   );
   expect(await afterSignIn("failed")).toBe(
     "Slack sign-in didn't finish. Try again."

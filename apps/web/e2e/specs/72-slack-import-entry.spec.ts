@@ -236,13 +236,18 @@ test("a member knows who can enable history, retains live chat and cannot manage
 const desktopSignedOutOfSlack = (page: Page, workspace: ChatWorkspaceId) =>
   page.addInitScript((id) => {
     const listeners = new Set<(statuses: unknown) => void>();
-    const signIns: unknown[] = [];
+    let first = true;
     Object.defineProperty(window, "avazalDesktop", {
       value: {
-        invoke: (channel: string, input: unknown) => {
-          if (channel === "signInSlack") {
-            signIns.push(input);
+        call: (channel: string) => {
+          if (channel !== "signInSlack") {
+            return Promise.resolve(null);
           }
+          const outcome = first ? "timed_out" : "cancelled";
+          first = false;
+          return Promise.resolve(outcome);
+        },
+        invoke: (channel: string) => {
           if (channel === "requestSlackImport") {
             for (const listener of listeners) {
               listener([{ workspaceId: id, status: "signed_out" }]);
@@ -258,7 +263,6 @@ const desktopSignedOutOfSlack = (page: Page, workspace: ChatWorkspaceId) =>
         },
       },
     });
-    Object.assign(window, { e2eSlackSignIns: signIns });
   }, workspace);
 
 test("a desktop signed out of Slack can turn on Full sync from Notifications", async ({
@@ -274,14 +278,12 @@ test("a desktop signed out of Slack can turn on Full sync from Notifications", a
   await expect(fullSync).toHaveCount(1);
   await themedShots(page, SHOTS, "notifications-signed-out");
 
-  await fullSync.getByRole("button", { name: "Turn on Full sync" }).click();
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          (window as unknown as { e2eSlackSignIns: unknown[] }).e2eSlackSignIns
-            .length
-      )
-    )
-    .toBe(1);
+  const button = fullSync.getByRole("button", { name: "Turn on Full sync" });
+  await button.click();
+  const status = fullSync.getByRole("status");
+  await expect(status).toHaveText("Slack sign-in timed out. Try again.");
+  await themedShots(page, SHOTS, "notifications-sign-in-timeout");
+  await button.click();
+  await expect(button).toBeEnabled();
+  await expect(status).toHaveCount(0);
 });
