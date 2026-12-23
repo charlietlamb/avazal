@@ -4,7 +4,7 @@ Avazal is a self-hostable Slack client for macOS and the web. Read conversations
 
 [Open in browser](https://www.avazal.com/w/chat) · [Download for Apple Silicon](https://downloads.avazal.com/mac/Avazal-arm64.dmg) · [Download for Intel Macs](https://downloads.avazal.com/mac/Avazal-x64.dmg) · [Explore Ledger with sample data](https://demo.avazal.com/)
 
-![Avazal workspace demo showing a design discussion, an image and a thread in a Slack channel](.github/images/workspace.webp)
+![Avazal on macOS showing the #design Slack channel and its thread side by side](.github/images/workspace.webp)
 
 Sign in with Google and connect Slack to start chatting. Gmail access is optional. To import older messages, an Avazal owner or admin can choose channels in [Slack import settings](https://www.avazal.com/w/settings/slack-import).
 
