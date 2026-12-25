@@ -1,3 +1,6 @@
+import type { QueryClient } from "@tanstack/react-query";
+import { chatKeys } from "@/chat/data/chat-keys";
+import { type ChatView, messageAnchor } from "@/chat/view/chat-view";
 import type { StreamVirtualizer } from "@/components/chat/stream/use-stream-virtualizer";
 
 const NEAR_BOTTOM_PX = 48;
@@ -30,6 +33,37 @@ export const left = (
   now: number
 ): ReadingPosition | undefined =>
   saved === undefined ? undefined : { ...saved, leftAt: now };
+
+export const channelStreamKey = (id: string, target?: string) =>
+  `${id}:${target ?? "latest"}`;
+
+export const threadStreamKey = (id: string, thread: string) =>
+  `${id}:thread:${thread}`;
+
+export const rememberReading = (client: QueryClient, view: ChatView | null) => {
+  if (view?.kind !== "conversation" && view?.kind !== "activity") {
+    return null;
+  }
+  if (!view.conversationId) {
+    return null;
+  }
+  const keys = [channelStreamKey(view.conversationId, messageAnchor(view))];
+  if (view.threadId != null) {
+    keys.push(threadStreamKey(view.conversationId, view.threadId));
+  }
+  const saved = keys.map((key) => {
+    const query = chatKeys.readingPosition(key);
+    return { query, position: client.getQueryData<ReadingPosition>(query) };
+  });
+  return () => {
+    for (const { query, position } of saved) {
+      if (position?.anchor) {
+        client.setQueryData(query, left(position, Date.now()));
+      }
+    }
+    return view;
+  };
+};
 
 const bottomGap = (scroller: HTMLElement) =>
   scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;

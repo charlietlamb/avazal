@@ -1,14 +1,18 @@
 import type { SidebarRow } from "@avazal/schema/chat/api/read";
 import type { SidebarSection } from "@avazal/schema/chat/sidebar/sections";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { placeHeld } from "@/chat/sidebar/held-place";
 import type { SidebarGroup } from "@/chat/sidebar/sidebar-groups";
 import { useHeldRow } from "@/chat/sidebar/use-held-row";
+import type { ChatView } from "@/chat/view/chat-view";
+import { rememberReading } from "@/components/chat/stream/stream-scroll-position";
 
 interface UnreadWalk {
   readonly from?: string | null;
   readonly origin: string | null;
   readonly places: ReadonlyMap<string, SidebarRow>;
+  readonly resume: (() => ChatView) | null;
   readonly sections: readonly SidebarSection[];
   readonly to: string;
 }
@@ -18,6 +22,7 @@ export function useUnreadWalk(
   sections: readonly SidebarSection[],
   rows: readonly SidebarRow[]
 ) {
+  const client = useQueryClient();
   const held = useHeldRow(rows, openId);
   const [walk, setWalk] = useState<UnreadWalk | null>(null);
   if (
@@ -29,7 +34,7 @@ export function useUnreadWalk(
     setWalk({ ...walk, from: undefined });
   }
 
-  const holdJump = (to: string) => {
+  const holdJump = (to: string, view: ChatView) => {
     const next = rows.find((row) => row.conversation.id === to);
     if (!next) {
       return;
@@ -39,8 +44,10 @@ export function useUnreadWalk(
       places.set(held.conversation.id, held);
     }
     places.set(to, next);
+    const source = openId === null ? null : view;
     setWalk({
       origin: walk ? walk.origin : openId,
+      resume: walk ? walk.resume : rememberReading(client, source),
       from: openId,
       to,
       sections,
@@ -68,5 +75,14 @@ export function useUnreadWalk(
       rows: section.rows.map((row) => live.get(row.conversation.id) ?? row),
     }));
   };
-  return { place, holdJump, origin: walk?.origin };
+  const resume = walk?.resume;
+  const jumpBack =
+    walk && resume && openId === walk.to && openId !== walk.origin
+      ? () => {
+          setWalk(null);
+          return resume();
+        }
+      : null;
+
+  return { place, holdJump, jumpBack, origin: walk?.origin };
 }

@@ -31,6 +31,7 @@ import { RepliesRule } from "@/components/chat/stream/lines/replies-rule";
 import { OutboxMessage } from "@/components/chat/stream/outbox/outbox-message";
 import { useAutoRead } from "@/components/chat/stream/reading/use-auto-read";
 import { StreamFooter } from "@/components/chat/stream/stream-footer";
+import { threadStreamKey } from "@/components/chat/stream/stream-scroll-position";
 import { useStickToBottom } from "@/components/chat/stream/use-stick-to-bottom";
 import { useStreamVirtualizer } from "@/components/chat/stream/use-stream-virtualizer";
 import { VirtualRows } from "@/components/chat/stream/virtual-rows";
@@ -91,7 +92,7 @@ export function ThreadPane({
     content,
     fromTop: unread,
     loading,
-    resetKey: `${conversation.id}:thread:${thread.root.id}`,
+    resetKey: threadStreamKey(conversation.id, thread.root.id),
     scroller,
     sent: pending.messages.at(-1)?.id,
     target,

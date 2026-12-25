@@ -7,6 +7,7 @@ import { Sidebar } from "@avazal/ui/components/ui/sidebar/sidebar";
 import { type ReactNode, useRef } from "react";
 import { requestedOpen } from "@/chat/activity/activity-open";
 import { useMarkConversationRead } from "@/chat/messages/use-mark-conversation-read";
+import { patchChatSearch } from "@/chat/search/chat-search-patches";
 import type { ChatView } from "@/chat/view/chat-view";
 import {
   conversationSearch,
@@ -62,14 +63,16 @@ export function ChatSidebar({
   readonly view: ChatView;
 }) {
   const activeId = view.kind === "conversation" ? view.conversationId : null;
-  const { groups, holdJump, newestId, state, syncOf } = useSidebarGroups({
-    activeId,
-    connection,
-    openId: view.kind === "activity" ? (view.conversationId ?? null) : activeId,
-    rows: rows ?? [],
-    sections,
-    slackSidebar,
-  });
+  const { groups, holdJump, jumpBack, newestId, state, syncOf } =
+    useSidebarGroups({
+      activeId,
+      connection,
+      openId:
+        view.kind === "activity" ? (view.conversationId ?? null) : activeId,
+      rows: rows ?? [],
+      sections,
+      slackSidebar,
+    });
   const history = missingSlackHistory(connection, state);
   const navigate = useChatNavigate();
   const inPane = usePaneId() !== null;
@@ -78,17 +81,24 @@ export function ChatSidebar({
   useShortcutCommand(
     "chat.jumpNewest",
     () => {
-      if (newestId !== null && connection !== null) {
-        holdJump(newestId);
+      if (newestId === null) {
+        if (jumpBack) {
+          navigate(patchChatSearch(jumpBack()));
+        }
+      } else if (connection !== null) {
+        holdJump(newestId, view);
         markRead({
           conversationId: newestId,
           workspaceId: connection.workspace.id,
         });
         navigate(conversationSearch(newestId));
-        focusPane(MAIN_PANE, true);
       }
+      focusPane(MAIN_PANE, true);
     },
-    { anyPane: true, disabled: inPane || newestId === null }
+    {
+      anyPane: true,
+      disabled: inPane || (newestId === null && jumpBack === null),
+    }
   );
   return (
     <Sidebar className="chat-sidebar-divider" rail={rail}>

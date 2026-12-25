@@ -32,6 +32,7 @@ import { useReadingSession } from "@/components/chat/stream/reading/use-reading-
 import { useUnreadLine } from "@/components/chat/stream/reading/use-unread-line";
 import { useWatchedArrivals } from "@/components/chat/stream/reading/use-watched-arrivals";
 import { StreamFooter } from "@/components/chat/stream/stream-footer";
+import { channelStreamKey } from "@/components/chat/stream/stream-scroll-position";
 import { useMessageKeys } from "@/components/chat/stream/use-message-keys";
 import { useStickToBottom } from "@/components/chat/stream/use-stick-to-bottom";
 import { useStreamVirtualizer } from "@/components/chat/stream/use-stream-virtualizer";
@@ -143,7 +144,7 @@ export function MessageStream({
     loading,
     onBottomChange: setAtBottom,
     onNearTop: hasOlder ? older.load : undefined,
-    resetKey: `${conversation.id}:${targetMessage ?? "latest"}`,
+    resetKey: channelStreamKey(conversation.id, targetMessage),
     scroller,
     sent: [...pending.keys()].at(-1),
     tab: conversation.id,
