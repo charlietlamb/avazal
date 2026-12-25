@@ -56,9 +56,13 @@ export function useSidebarGroups({
   const { members, now } = useChatDirectory();
   const { preferences } = useChatPreferences();
   const paneHrefs = usePaneHrefs();
-  const onScreenId = useShownBlankTab() === null ? activeId : null;
+  const blank = useShownBlankTab() !== null;
   const state = connection === null ? null : workspaceState(connection);
-  const { place, holdJump, origin } = useUnreadWalk(openId, sections, rows);
+  const { place, holdJump, jumpBack, origin } = useUnreadWalk(
+    blank ? null : openId,
+    sections,
+    rows
+  );
   const agents = new Set(slackSidebar?.agents);
   const groups = place((placed) =>
     sidebarGroups(sections, placed, origin === undefined ? activeId : origin, {
@@ -85,7 +89,7 @@ export function useSidebarGroups({
   const syncOf = syncOfRows(state, ordered);
   const newestId = newestUnreadId(
     ordered,
-    shownConversations(onScreenId, paneHrefs)
+    shownConversations(blank ? null : activeId, paneHrefs)
   );
-  return { groups, holdJump, newestId, state, syncOf };
+  return { groups, holdJump, jumpBack, newestId, state, syncOf };
 }

@@ -24,6 +24,11 @@ import {
   seekLayout,
 } from "../plane-frames";
 import {
+  channelScroller,
+  distanceFromBottom,
+  scrollAboveBottom,
+} from "../stream-scroll";
+import {
   movementsAfterAppearing,
   startFrames,
   stopFrames,
@@ -1610,6 +1615,7 @@ test("⌘J opens the newest unread in the main card, skipping what panes show", 
   await jumpRow(page).click({ button: "right" });
   await page.getByRole("menuitem", { name: "Open in new pane" }).click();
   await expect(panes(page)).toHaveCount(1);
+  await expect(paneTitle(page)).not.toBeEmpty();
   const side = (await paneTitle(page).textContent()) ?? "";
   await expect(jumpRow(page)).not.toHaveAttribute("href", shown);
   const next = new URL(
@@ -1627,15 +1633,19 @@ test("⌘J opens the newest unread in the main card, skipping what panes show", 
   await page.screenshot({ path: test.info().outputPath("jump-after.png") });
 });
 
+const markLatestUnread = async (page: Page) => {
+  const latest = mainCard(page).getByRole("article").last();
+  await latest.hover();
+  await latest.getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: "Mark unread" }).click();
+};
+
 test("⌘J pressed quickly walks forward through unreads without bouncing back", async ({
   page,
 }) => {
   await openDesign(page);
   for (const to of ["eng", "general", "customers"]) {
-    const latest = mainCard(page).getByRole("article").last();
-    await latest.hover();
-    await latest.getByRole("button", { name: "More actions" }).click();
-    await page.getByRole("menuitem", { name: "Mark unread" }).click();
+    await markLatestUnread(page);
     await sidebarLink(page, to).click();
     await expect(mainCard(page)).toContainText(`Message #${to}`);
   }
@@ -1656,21 +1666,56 @@ test("⌘J pressed quickly walks forward through unreads without bouncing back",
   }
 });
 
-test("⌘J from a new tab reaches the unread conversation behind it", async ({
-  page,
-}) => {
-  await openDesign(page);
+const clearUnreads = async (page: Page) => {
   while ((await jumpRow(page).count()) > 0) {
     const next = (await jumpRow(page).getAttribute("href")) ?? "";
     await page.keyboard.press("ControlOrMeta+j");
     await expect(page).toHaveURL(next);
   }
+};
+
+test("⌘J returns once to the original reading position after the last unread", async ({
+  page,
+}) => {
+  await openDesign(page);
+  await clearUnreads(page);
+  for (const name of ["eng", "general"]) {
+    await sidebarLink(page, name).click();
+    await expect(mainCard(page)).toContainText(`Message #${name}`);
+    await markLatestUnread(page);
+  }
   await sidebarLink(page, "design").click();
   await expect(mainCard(page)).toContainText("Message #design");
-  const latest = mainCard(page).getByRole("article").last();
-  await latest.hover();
-  await latest.getByRole("button", { name: "More actions" }).click();
-  await page.getByRole("menuitem", { name: "Mark unread" }).click();
+  const start = page.url();
+  const scroller = channelScroller(page);
+  await scrollAboveBottom(scroller, 180);
+  await page.screenshot({ path: test.info().outputPath("reading.png") });
+  for (const step of [1, 2]) {
+    const next = (await jumpRow(page).getAttribute("href")) ?? "";
+    await page.keyboard.press("ControlOrMeta+j");
+    await expect(page).toHaveURL(next);
+    await page.screenshot({
+      path: test.info().outputPath(`unread-${step}.png`),
+    });
+  }
+  await expect(jumpRow(page)).toHaveCount(0);
+  await expect(page).not.toHaveURL(start);
+  await page.keyboard.press("ControlOrMeta+j");
+  await expect(page).toHaveURL(start);
+  await expect.poll(() => distanceFromBottom(scroller)).toBeCloseTo(180, -1);
+  await page.keyboard.press("ControlOrMeta+j");
+  await expect(page).toHaveURL(start);
+  await page.screenshot({ path: test.info().outputPath("jump-return.png") });
+});
+
+test("⌘J from a new tab reaches the unread conversation behind it", async ({
+  page,
+}) => {
+  await openDesign(page);
+  await clearUnreads(page);
+  await sidebarLink(page, "design").click();
+  await expect(mainCard(page)).toContainText("Message #design");
+  await markLatestUnread(page);
   await page.getByRole("button", { name: "New tab" }).click();
   const newTab = page.getByRole("region", { name: "New tab" });
   await expect(newTab).toBeVisible();
