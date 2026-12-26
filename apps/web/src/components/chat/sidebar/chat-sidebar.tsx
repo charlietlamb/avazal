@@ -67,8 +67,7 @@ export function ChatSidebar({
     useSidebarGroups({
       activeId,
       connection,
-      openId:
-        view.kind === "activity" ? (view.conversationId ?? null) : activeId,
+      view,
       rows: rows ?? [],
       sections,
       slackSidebar,
@@ -83,10 +82,10 @@ export function ChatSidebar({
     () => {
       if (newestId === null) {
         if (jumpBack) {
-          navigate(patchChatSearch(jumpBack()));
+          navigate(patchChatSearch(jumpBack.run()));
         }
       } else if (connection !== null) {
-        holdJump(newestId, view);
+        holdJump(newestId);
         markRead({
           conversationId: newestId,
           workspaceId: connection.workspace.id,
@@ -133,7 +132,7 @@ export function ChatSidebar({
                   <SidebarSections
                     activeId={activeId}
                     groups={groups}
-                    newestId={newestId}
+                    jumpId={newestId ?? jumpBack?.id ?? null}
                     scroller={scroller}
                     syncOf={syncOf}
                   />

@@ -32,12 +32,12 @@ const WIDEST_STAMP = "12:00 AM";
 
 export const ChatSidebarRow = memo(function ChatSidebarRow({
   active,
-  newest = false,
+  jumpTarget = false,
   row,
   sync = "ready",
 }: {
   readonly active: boolean;
-  readonly newest?: boolean;
+  readonly jumpTarget?: boolean;
   readonly row: SidebarRow;
   readonly sync?: RowSync;
 }) {
@@ -86,7 +86,7 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
           row.muted && "opacity-60",
           sync !== "ready" && "text-ink-subtle [&_svg]:text-ink-subtle"
         )}
-        data-newest={newest ? "" : undefined}
+        data-newest={jumpTarget && unread ? "" : undefined}
         render={
           <ChatLink
             onClick={
@@ -122,7 +122,7 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
             <span className="font-normal text-ink-faint text-xs">you</span>
           ) : null}
         </span>
-        {newest ? <SidebarJumpKey>{trailing}</SidebarJumpKey> : trailing}
+        {jumpTarget ? <SidebarJumpKey>{trailing}</SidebarJumpKey> : trailing}
       </SidebarItem.Button>
     </SidebarRowCompany>
   );
