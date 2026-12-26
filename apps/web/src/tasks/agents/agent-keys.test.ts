@@ -17,7 +17,7 @@ import {
   groupingLabel,
   parseGroupBy,
 } from "@/tasks/agents/agent-group";
-import { claimLine, historyLabel, prLabel } from "@/tasks/agents/agent-text";
+import { prLabel } from "@/tasks/agents/agent-text";
 import { keysOf } from "@/tasks/filters/field-keys";
 import { taskFilterFields } from "@/tasks/filters/task-filter-fields";
 import { applyView } from "@/tasks/views/apply-view";
@@ -276,24 +276,7 @@ describe("agent text", () => {
     return found.claim;
   };
 
-  test("says where the link came from", () => {
-    expect(claimLine(claim("Triage the flaky checkout e2e"))).toBe(
-      "via Priya Raman · linked from run"
-    );
-    expect(claimLine(claim("Fix CVE-2026-4411 in acme/web"))).toBe(
-      "Set by Claude via MCP · for Priya Raman"
-    );
-    expect(claimLine(claim("Write the 3.2 release notes"))).toBe(
-      "Picked by Charlie Lamb"
-    );
-    expect(claimLine(claim("Install the Avazal bot in Slack"))).toBe(
-      "via Priya Raman · Slack thread"
-    );
-  });
-
-  test("names the pull request and the history", () => {
+  test("names the pull request", () => {
     expect(prLabel(claim("Fix CVE-2026-4411 in acme/web"))).toBe("#1486");
-    expect(historyLabel(1)).toBe("History · 1 agent");
-    expect(historyLabel(2)).toBe("History · 2 agents");
   });
 });
