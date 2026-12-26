@@ -164,6 +164,22 @@ export class SlackWire extends Context.Tag("@avazal/slack/SlackWire")<
   SlackWireShape
 >() {}
 
+const traceReservedWait = (wait: Duration.Duration) =>
+  Effect.currentSpan.pipe(
+    Effect.flatMap((span) =>
+      Effect.sync(() => {
+        const key = "budget.reserved_wait_ms";
+        const recorded = span.attributes.get(key);
+        span.attribute(
+          key,
+          (typeof recorded === "number" ? recorded : 0) +
+            Duration.toMillis(wait)
+        );
+      })
+    ),
+    Effect.ignore
+  );
+
 export const SlackWireLive = Layer.effect(
   SlackWire,
   Effect.gen(function* () {
@@ -192,7 +208,15 @@ export const SlackWireLive = Layer.effect(
           background ? Duration.zero : maxWait,
           background ? 1 : budget.burst
         )
-        .pipe(Effect.flatMap((wait) => Effect.sleep(wait)));
+        .pipe(
+          Effect.flatMap((wait) =>
+            method === "files.info"
+              ? traceReservedWait(wait).pipe(
+                  Effect.zipRight(Effect.sleep(wait))
+                )
+              : Effect.sleep(wait)
+          )
+        );
     };
 
     const penalize = (

@@ -61,7 +61,10 @@ export const accessConfirmations = <K, E>(
     Effect.gen(function* () {
       const confirmed = yield* age(key);
       if (Option.exists(confirmed, (ms) => ms < Duration.toMillis(fresh))) {
-        return;
+        return yield* Effect.annotateCurrentSpan(
+          "access.path",
+          "fresh_confirmation"
+        );
       }
       const live = check.pipe(
         Effect.tap(() => confirm(key)),
@@ -78,12 +81,13 @@ export const accessConfirmations = <K, E>(
           busy(error) ? Effect.void : store.forget(key)
         )
       );
-      if (
+      const background =
         revalidate &&
-        Option.exists(confirmed, (ms) => ms < Duration.toMillis(STALE))
-      ) {
-        return yield* recheck(key, live, true);
-      }
-      yield* recheck(key, live, false);
+        Option.exists(confirmed, (ms) => ms < Duration.toMillis(STALE));
+      yield* Effect.annotateCurrentSpan(
+        "access.path",
+        background ? "stale_recheck" : "awaited_recheck"
+      );
+      yield* recheck(key, live, background);
     });
 };
