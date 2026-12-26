@@ -6,6 +6,7 @@ import type { SlackSidebarPrefs } from "@avazal/schema/chat/sidebar/slack-sideba
 import { conversationTitle } from "@/chat/directory/chat-directory";
 import { newestUnreadId, sidebarGroups } from "@/chat/sidebar/sidebar-groups";
 import { useUnreadWalk } from "@/chat/sidebar/use-unread-walk";
+import type { ChatView } from "@/chat/view/chat-view";
 import { shownConversations } from "@/chat/view/shown-conversations";
 import { useChatPreferences } from "@/chat/view/use-chat-preferences";
 import {
@@ -41,14 +42,14 @@ const syncOfRows = (
 export function useSidebarGroups({
   activeId,
   connection,
-  openId,
+  view,
   rows,
   sections,
   slackSidebar,
 }: {
   readonly activeId: string | null;
   readonly connection: WorkspaceConnection | null;
-  readonly openId: string | null;
+  readonly view: ChatView;
   readonly rows: readonly SidebarRow[];
   readonly sections: readonly SidebarSection[];
   readonly slackSidebar: SlackSidebarPrefs | null;
@@ -59,7 +60,7 @@ export function useSidebarGroups({
   const blank = useShownBlankTab() !== null;
   const state = connection === null ? null : workspaceState(connection);
   const { place, holdJump, jumpBack, origin } = useUnreadWalk(
-    blank ? null : openId,
+    blank ? null : view,
     sections,
     rows
   );

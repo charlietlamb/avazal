@@ -1674,6 +1674,32 @@ const clearUnreads = async (page: Page) => {
   }
 };
 
+test("⌘J shows the previous channel after a manual switch with no unreads", async ({
+  page,
+}) => {
+  await openDesign(page);
+  await clearUnreads(page);
+  await sidebarLink(page, "design").click();
+  await expect(mainCard(page)).toContainText("Message #design");
+  const start = page.url();
+  const scroller = channelScroller(page);
+  await scrollAboveBottom(scroller, 180);
+  await sidebarLink(page, "eng").click();
+  await expect(mainCard(page)).toContainText("Message #eng");
+  await expect(jumpRow(page)).toHaveCount(0);
+  const hint = chatSidebar(page).locator('[data-design="jump-newest"]');
+  await expect(hint).toHaveCount(1);
+  await expect(
+    sidebarLink(page, "design").locator('[data-design="jump-newest"]')
+  ).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath("manual-before.png") });
+  await page.keyboard.press("ControlOrMeta+j");
+  await expect(page).toHaveURL(start);
+  await expect.poll(() => distanceFromBottom(scroller)).toBeCloseTo(180, -1);
+  await expect(hint).toHaveCount(0);
+  await page.screenshot({ path: test.info().outputPath("manual-after.png") });
+});
+
 test("⌘J returns once to the original reading position after the last unread", async ({
   page,
 }) => {

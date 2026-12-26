@@ -8,23 +8,57 @@ import { useHeldRow } from "@/chat/sidebar/use-held-row";
 import type { ChatView } from "@/chat/view/chat-view";
 import { rememberReading } from "@/components/chat/stream/stream-scroll-position";
 
-interface UnreadWalk {
-  readonly from?: string | null;
+interface ReturnTarget {
   readonly origin: string | null;
-  readonly places: ReadonlyMap<string, SidebarRow>;
   readonly resume: (() => ChatView) | null;
+}
+
+interface UnreadWalk extends ReturnTarget {
+  readonly from?: string | null;
+  readonly places: ReadonlyMap<string, SidebarRow>;
   readonly sections: readonly SidebarSection[];
   readonly to: string;
 }
 
+function usePreviousChat(
+  current: Extract<ChatView, { kind: "conversation" }> | null,
+  walkTo: string | undefined
+) {
+  const client = useQueryClient();
+  const [last, setLast] = useState(current);
+  const [previous, setPrevious] = useState<ReturnTarget | null>(null);
+  if (last?.conversationId !== current?.conversationId) {
+    const returning =
+      previous?.origin === current?.conversationId && previous?.resume === null;
+    setLast(current);
+    setPrevious(
+      last && current && !returning && walkTo !== current.conversationId
+        ? { origin: last.conversationId, resume: rememberReading(client, last) }
+        : null
+    );
+  } else if (
+    last?.threadId !== current?.threadId ||
+    last?.messageId !== current?.messageId
+  ) {
+    setLast(current);
+  }
+  return [previous, setPrevious] as const;
+}
+
 export function useUnreadWalk(
-  openId: string | null,
+  view: ChatView | null,
   sections: readonly SidebarSection[],
   rows: readonly SidebarRow[]
 ) {
   const client = useQueryClient();
+  const current = view?.kind === "conversation" ? view : null;
+  const openId =
+    view?.kind === "activity"
+      ? (view.conversationId ?? null)
+      : (current?.conversationId ?? null);
   const held = useHeldRow(rows, openId);
   const [walk, setWalk] = useState<UnreadWalk | null>(null);
+  const [previous, setPrevious] = usePreviousChat(current, walk?.to);
   if (
     walk &&
     (walk.sections !== sections || (openId !== walk.from && openId !== walk.to))
@@ -34,7 +68,7 @@ export function useUnreadWalk(
     setWalk({ ...walk, from: undefined });
   }
 
-  const holdJump = (to: string, view: ChatView) => {
+  const holdJump = (to: string) => {
     const next = rows.find((row) => row.conversation.id === to);
     if (!next) {
       return;
@@ -44,10 +78,9 @@ export function useUnreadWalk(
       places.set(held.conversation.id, held);
     }
     places.set(to, next);
-    const source = openId === null ? null : view;
     setWalk({
       origin: walk ? walk.origin : openId,
-      resume: walk ? walk.resume : rememberReading(client, source),
+      resume: walk ? walk.resume : rememberReading(client, view),
       from: openId,
       to,
       sections,
@@ -75,12 +108,20 @@ export function useUnreadWalk(
       rows: section.rows.map((row) => live.get(row.conversation.id) ?? row),
     }));
   };
-  const resume = walk?.resume;
+  const target = walk ?? previous;
+  const resume = target?.resume;
   const jumpBack =
-    walk && resume && openId === walk.to && openId !== walk.origin
-      ? () => {
-          setWalk(null);
-          return resume();
+    resume &&
+    target.origin !== openId &&
+    (!walk || openId === walk.to) &&
+    rows.some((row) => row.conversation.id === target.origin)
+      ? {
+          id: target.origin,
+          run: () => {
+            setWalk(null);
+            setPrevious({ origin: target.origin, resume: null });
+            return resume();
+          },
         }
       : null;
 

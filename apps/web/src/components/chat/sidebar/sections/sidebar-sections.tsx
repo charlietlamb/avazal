@@ -9,13 +9,13 @@ import { useSidebarWindow } from "@/components/chat/sidebar/sections/use-sidebar
 export function SidebarSections({
   activeId,
   groups,
-  newestId,
+  jumpId,
   scroller,
   syncOf,
 }: {
   readonly activeId: string | null;
   readonly groups: readonly SidebarGroup[];
-  readonly newestId: string | null;
+  readonly jumpId: string | null;
   readonly scroller: RefObject<HTMLDivElement | null>;
   readonly syncOf: (row: SidebarRow) => RowSync;
 }) {
@@ -32,8 +32,8 @@ export function SidebarSections({
               ) : null
             }
             activeId={activeId}
+            jumpId={jumpId}
             key={section.group.section.id}
-            newestId={newestId}
             section={section}
             syncOf={syncOf}
           />

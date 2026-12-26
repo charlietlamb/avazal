@@ -11,13 +11,13 @@ import { SidebarSectionToggle } from "@/components/chat/sidebar/sections/sidebar
 export function SidebarSection({
   action,
   activeId,
-  newestId,
+  jumpId,
   section: { first, group, header, rows },
   syncOf,
 }: {
   readonly action?: ReactNode;
   readonly activeId: string | null;
-  readonly newestId: string | null;
+  readonly jumpId: string | null;
   readonly section: WindowedSection;
   readonly syncOf: (row: SidebarRow) => RowSync;
 }) {
@@ -40,8 +40,8 @@ export function SidebarSection({
         {rows.map((row) => (
           <ChatSidebarRow
             active={row.conversation.id === activeId}
+            jumpTarget={row.conversation.id === jumpId}
             key={row.conversation.id}
-            newest={row.conversation.id === newestId}
             row={row}
             sync={syncOf(row)}
           />
